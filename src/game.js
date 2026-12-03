@@ -8,6 +8,8 @@
   var triggerHaptic = global.triggerHaptic || function (evt) { telegram.triggerHaptic(evt); };
   var showRewardedAd = jq.showRewardedAd;
   var boardData = jq.boardData;
+  var mp = jq.mp;
+  var mpUtils = jq.mpUtils;
 
   var LADDERS = boardData.LADDERS;
   var SNAKES = boardData.SNAKES;
@@ -22,6 +24,7 @@
   var state = {
     tgUser: { name: 'Explorer', avatarUrl: null, initials: 'EX' },
     selectedPawnIndex: 0,
+    onlineCount: 2,
     mode: null,
     players: [],
     currentPlayerIndex: 0,
@@ -34,6 +37,7 @@
     laddersClimbed: 0,
     snakesHit: 0,
     pendingShieldResolve: null,
+    pendingRemoteShieldResolve: null,
     toastTimer: null,
     confettiRaf: null,
     fireflyRaf: null,
@@ -70,6 +74,18 @@
       pawnSwatches: document.getElementById('pawn-swatches'),
       btnMenu: document.getElementById('btn-menu'),
       modalMenu: document.getElementById('modal-menu'),
+      onlineCountSelector: document.getElementById('online-count-selector'),
+      btnCreateRoom: document.getElementById('btn-create-room'),
+      inputRoomCode: document.getElementById('input-room-code'),
+      btnJoinRoom: document.getElementById('btn-join-room'),
+      modalWaiting: document.getElementById('modal-waiting'),
+      waitingRoomCode: document.getElementById('waiting-room-code'),
+      waitingPlayersList: document.getElementById('waiting-players-list'),
+      waitingStatusText: document.getElementById('waiting-status-text'),
+      btnStartOnline: document.getElementById('btn-start-online'),
+      btnCopyRoom: document.getElementById('btn-copy-room'),
+      btnInviteRoom: document.getElementById('btn-invite-room'),
+      btnLeaveRoom: document.getElementById('btn-leave-room'),
       btnResume: document.getElementById('btn-resume'),
       btnMenuChallenge: document.getElementById('btn-menu-challenge'),
       modalShield: document.getElementById('modal-shield'),
@@ -994,11 +1010,21 @@
 
   function updateControlsUI() {
     var player = state.players[state.currentPlayerIndex];
-    var isHumanTurn = Boolean(player && !player.isBot && !state.isAnimating && !state.gameOver);
+    var isLocalOnlineTurn =
+      state.mode !== 'online' || (player && player.peerId === mp.myPeerId);
+    var isHumanTurn = Boolean(
+      player && !player.isBot && isLocalOnlineTurn && !state.isAnimating && !state.gameOver
+    );
 
     dom.btnRoll.disabled = !isHumanTurn;
     if (player) {
-      dom.btnRollSub.textContent = player.isBot ? player.name + ' thinking...' : player.name + "'s turn";
+      if (player.isBot) {
+        dom.btnRollSub.textContent = player.name + ' thinking...';
+      } else if (state.mode === 'online' && !isLocalOnlineTurn) {
+        dom.btnRollSub.textContent = 'Waiting for ' + player.name + '...';
+      } else {
+        dom.btnRollSub.textContent = player.name + "'s turn";
+      }
     } else {
       dom.btnRollSub.textContent = 'Select a mode';
     }
@@ -1013,7 +1039,7 @@
 
   /* ---------------- Match Setup & Turn Flow ---------------- */
 
-  function clonePreset(preset, name, isBot) {
+  function clonePreset(preset, name, isBot, peerId) {
     return {
       id: preset.id,
       gradient: preset.gradient,
@@ -1021,11 +1047,49 @@
       short: preset.short,
       name: name,
       isBot: isBot,
+      peerId: peerId || null,
       pos: 1,
     };
   }
 
+  function startOnlineMatch(lobbyPlayers) {
+    audio.playClick();
+    stopConfetti();
+    state.mode = 'online';
+    state.currentPlayerIndex = 0;
+    state.isAnimating = false;
+    state.gameOver = false;
+    state.matchActive = true;
+    state.shieldUsedThisMatch = false;
+    state.luckyRerollUsed = false;
+    state.turnsCount = 0;
+    state.laddersClimbed = 0;
+    state.snakesHit = 0;
+
+    dom.pawnsLayer.innerHTML = '';
+    dom.modalMenu.classList.add('hidden');
+    dom.modalWaiting.classList.add('hidden');
+    dom.modalVictory.classList.add('hidden');
+    dom.modalShield.classList.add('hidden');
+
+    dom.modeBadge.textContent = 'Live P2P (' + mp.roomCode + ')';
+    state.players = lobbyPlayers.map(function (lp) {
+      var preset = PLAYER_PRESETS[lp.pawnIndex % PLAYER_PRESETS.length] || PLAYER_PRESETS[0];
+      return clonePreset(preset, lp.name, false, lp.peerId);
+    });
+
+    dom.diceCube.dataset.face = '1';
+    renderPlayersStrip();
+    renderPawns();
+    updateControlsUI();
+    var first = state.players[0];
+    setStatus(first ? first.name + "'s turn — Roll the dice!" : 'Match started!');
+  }
+
   function startMatch(mode) {
+    if (state.mode === 'online' && mode !== 'online') {
+      mp.leave();
+    }
     audio.playClick();
     stopConfetti();
     state.mode = mode;
@@ -1078,12 +1142,12 @@
     setStatus(players[0].name + "'s turn — Roll the dice!");
   }
 
-  function rollDiceAnimation() {
+  function rollDiceAnimation(forcedRoll) {
     audio.playDiceRoll();
     triggerHaptic('dice_roll');
     dom.diceCube.classList.add('rolling');
     return sleep(540).then(function () {
-      var roll = Math.floor(Math.random() * 6) + 1;
+      var roll = typeof forcedRoll === 'number' ? forcedRoll : Math.floor(Math.random() * 6) + 1;
       dom.diceCube.classList.remove('rolling');
       dom.diceCube.dataset.face = String(roll);
       return sleep(260).then(function () {
@@ -1109,17 +1173,35 @@
     });
   }
 
-  async function executeTurn(isBonusReroll) {
+  function waitForRemoteShield() {
+    return new Promise(function (resolve) {
+      state.pendingRemoteShieldResolve = resolve;
+    });
+  }
+
+  async function executeTurn(isBonusReroll, forcedRoll) {
     if (state.isAnimating || state.gameOver) return;
     var player = state.players[state.currentPlayerIndex];
     if (!player) return;
+
+    var rollValue = forcedRoll;
+    if (state.mode === 'online' && typeof rollValue !== 'number') {
+      if (player.peerId !== mp.myPeerId) return;
+      rollValue = Math.floor(Math.random() * 6) + 1;
+      mp.send({
+        type: 'turn_roll',
+        playerIndex: state.currentPlayerIndex,
+        roll: rollValue,
+        isBonusReroll: Boolean(isBonusReroll),
+      });
+    }
 
     state.isAnimating = true;
     if (!isBonusReroll) state.turnsCount += 1;
     updateControlsUI();
 
     setStatus(player.name + ' is rolling...');
-    var roll = await rollDiceAnimation();
+    var roll = await rollDiceAnimation(rollValue);
     setStatus(player.name + ' rolled a ' + roll + '!');
 
     if (player.pos + roll > 100) {
@@ -1190,7 +1272,22 @@
 
       var shielded = false;
       if (!player.isBot && !state.shieldUsedThisMatch) {
-        shielded = await askSnakeShield(snake.from, snake.to);
+        if (state.mode === 'online') {
+          if (player.peerId === mp.myPeerId) {
+            shielded = await askSnakeShield(snake.from, snake.to);
+            mp.send({
+              type: 'shield_decision',
+              playerIndex: state.currentPlayerIndex,
+              shielded: shielded,
+            });
+          } else {
+            setStatus('🛡️ Waiting for ' + player.name + "'s Snake Shield...");
+            shielded = await waitForRemoteShield();
+            if (shielded) state.shieldUsedThisMatch = true;
+          }
+        } else {
+          shielded = await askSnakeShield(snake.from, snake.to);
+        }
       }
 
       if (shielded) {
@@ -1445,11 +1542,25 @@
     });
 
     dom.btnPlayAgain.addEventListener('click', function () {
+      if (state.mode === 'online') {
+        if (mp.isHost) {
+          mp.send({ type: 'rematch' });
+          startOnlineMatch(mp.lobbyPlayers);
+        } else {
+          showToast('Waiting for host to start rematch...');
+        }
+        return;
+      }
       if (state.mode) startMatch(state.mode);
     });
 
     dom.btnVictoryMenu.addEventListener('click', function () {
       audio.playClick();
+      if (state.mode === 'online') {
+        mp.leave();
+        state.mode = null;
+        state.matchActive = false;
+      }
       dom.modalVictory.classList.add('hidden');
       dom.btnResume.classList.add('hidden');
       dom.modalMenu.classList.remove('hidden');
@@ -1458,9 +1569,215 @@
     [dom.btnChallenge, dom.btnMenuChallenge, dom.btnVictoryChallenge].forEach(function (btn) {
       btn.addEventListener('click', function () {
         audio.playClick();
-        telegram.challengeFriends(showToast);
+        if (state.mode === 'online' && mp.roomCode) {
+          mpUtils.inviteFriend(mp.roomCode, showToast);
+        } else {
+          telegram.challengeFriends(showToast);
+        }
       });
     });
+
+    bindOnlineEvents();
+  }
+
+  /* ---------------- PeerJS Online Lobby & Sync ---------------- */
+
+  function renderWaitingRoom(info) {
+    dom.waitingRoomCode.textContent = info.roomCode;
+    dom.waitingPlayersList.innerHTML = '';
+
+    info.players.forEach(function (p) {
+      var preset = PLAYER_PRESETS[p.pawnIndex % PLAYER_PRESETS.length] || PLAYER_PRESETS[0];
+      var row = document.createElement('div');
+      row.className = 'waiting-player-row';
+
+      var left = document.createElement('div');
+      left.className = 'waiting-player-left';
+
+      var dot = document.createElement('span');
+      dot.className = 'chip-pawn-dot';
+      dot.style.background = preset.gradient;
+
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = p.name + (p.peerId === mp.myPeerId ? ' (You)' : '');
+
+      left.appendChild(dot);
+      left.appendChild(nameSpan);
+
+      var tag = document.createElement('span');
+      tag.className = 'waiting-player-tag';
+      tag.textContent = p.isHost ? 'HOST' : 'READY';
+
+      row.appendChild(left);
+      row.appendChild(tag);
+      dom.waitingPlayersList.appendChild(row);
+    });
+
+    var count = info.players.length;
+    if (info.isHost) {
+      dom.btnStartOnline.classList.remove('hidden');
+      dom.btnStartOnline.disabled = count < 2;
+      dom.waitingStatusText.textContent =
+        count < 2
+          ? 'Share code ' + info.roomCode + ' (' + count + '/' + info.maxPlayers + ' joined)'
+          : 'Ready! (' + count + '/' + info.maxPlayers + ' joined) — Tap Start Match';
+    } else {
+      dom.btnStartOnline.classList.add('hidden');
+      dom.waitingStatusText.textContent =
+        'Connected (' + count + '/' + info.maxPlayers + ') — Waiting for host to start...';
+    }
+
+    dom.modalMenu.classList.add('hidden');
+    dom.modalWaiting.classList.remove('hidden');
+  }
+
+  function bindOnlineEvents() {
+    mp.on({
+      roomReady: function (info) {
+        renderWaitingRoom(info);
+      },
+      message: function (msg) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'start_match') {
+          startOnlineMatch(msg.players || mp.lobbyPlayers);
+        } else if (msg.type === 'turn_roll') {
+          if (msg.playerIndex === state.currentPlayerIndex) {
+            executeTurn(Boolean(msg.isBonusReroll), msg.roll);
+          }
+        } else if (msg.type === 'shield_decision') {
+          if (state.pendingRemoteShieldResolve) {
+            var res = state.pendingRemoteShieldResolve;
+            state.pendingRemoteShieldResolve = null;
+            res(Boolean(msg.shielded));
+          }
+        } else if (msg.type === 'rematch') {
+          startOnlineMatch(mp.lobbyPlayers);
+        }
+      },
+      peerLeft: function (info) {
+        showToast((info && info.name ? info.name : 'Player') + ' disconnected');
+        if (state.pendingRemoteShieldResolve) {
+          var res = state.pendingRemoteShieldResolve;
+          state.pendingRemoteShieldResolve = null;
+          res(false);
+        }
+        if (info && info.isHostDisconnect && state.mode === 'online') {
+          mp.leave();
+          state.mode = null;
+          state.matchActive = false;
+          dom.modalWaiting.classList.add('hidden');
+          dom.modalMenu.classList.remove('hidden');
+        }
+      },
+      error: function (errMsg) {
+        showToast(errMsg || 'Connection error');
+        if (!mp.myPeerId) {
+          dom.modalWaiting.classList.add('hidden');
+        }
+      },
+    });
+
+    if (dom.onlineCountSelector) {
+      var pills = dom.onlineCountSelector.querySelectorAll('.count-pill');
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          audio.playClick();
+          state.onlineCount = Number(pill.dataset.count) || 2;
+          pills.forEach(function (p) {
+            p.classList.toggle('active', p === pill);
+          });
+        });
+      });
+    }
+
+    if (dom.btnCreateRoom) {
+      dom.btnCreateRoom.addEventListener('click', function () {
+        audio.playClick();
+        showToast('Creating P2P room...');
+        mp.createRoom(state.onlineCount, {
+          name: state.tgUser.name || 'Explorer',
+          pawnIndex: state.selectedPawnIndex,
+        });
+      });
+    }
+
+    if (dom.inputRoomCode) {
+      dom.inputRoomCode.addEventListener('input', function () {
+        dom.inputRoomCode.value = mpUtils.sanitizeCode(dom.inputRoomCode.value);
+      });
+    }
+
+    if (dom.btnJoinRoom) {
+      dom.btnJoinRoom.addEventListener('click', function () {
+        audio.playClick();
+        var code = mpUtils.sanitizeCode(dom.inputRoomCode ? dom.inputRoomCode.value : '');
+        if (code.length !== 5) {
+          showToast('Enter a valid 5-letter room code');
+          return;
+        }
+        showToast('Joining room ' + code + '...');
+        mp.joinRoom(code, {
+          name: state.tgUser.name || 'Explorer',
+          pawnIndex: state.selectedPawnIndex,
+        });
+      });
+    }
+
+    if (dom.btnStartOnline) {
+      dom.btnStartOnline.addEventListener('click', function () {
+        audio.playClick();
+        mp.startOnlineMatch();
+      });
+    }
+
+    if (dom.btnCopyRoom) {
+      dom.btnCopyRoom.addEventListener('click', function () {
+        audio.playClick();
+        if (mp.roomCode && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(mp.roomCode).catch(function () {});
+        }
+        showToast('Room code ' + mp.roomCode + ' copied!');
+      });
+    }
+
+    if (dom.btnInviteRoom) {
+      dom.btnInviteRoom.addEventListener('click', function () {
+        audio.playClick();
+        mpUtils.inviteFriend(mp.roomCode, showToast);
+      });
+    }
+
+    if (dom.btnLeaveRoom) {
+      dom.btnLeaveRoom.addEventListener('click', function () {
+        audio.playClick();
+        mp.leave();
+        dom.modalWaiting.classList.add('hidden');
+        dom.modalMenu.classList.remove('hidden');
+      });
+    }
+  }
+
+  function checkAutoJoinStartParam() {
+    var autoCode = mpUtils.getStartRoomCode();
+    if (!autoCode) return;
+    if (dom.inputRoomCode) dom.inputRoomCode.value = autoCode;
+    showToast('Connecting to room ' + autoCode + '...');
+
+    var attempts = 0;
+    function tryConnect() {
+      if (mp.isAvailable()) {
+        mp.joinRoom(autoCode, {
+          name: state.tgUser.name || 'Explorer',
+          pawnIndex: state.selectedPawnIndex,
+        });
+      } else if (attempts < 15) {
+        attempts += 1;
+        setTimeout(tryConnect, 200);
+      } else {
+        showToast('Online P2P unavailable offline');
+      }
+    }
+    tryConnect();
   }
 
   /* ---------------- Bootstrap ---------------- */
@@ -1475,6 +1792,7 @@
     startBoardAnimationLoop();
     bindEvents();
     updateControlsUI();
+    checkAutoJoinStartParam();
   }
 
   if (document.readyState === 'loading') {

@@ -12,6 +12,9 @@
   <!-- Monetag Rewarded Ad SDK (Zone 12401858) -->
   <script src="https://libtl.com/sdk.js" data-zone="12401858" data-sdk="show_12401858" async></script>
 
+  <!-- PeerJS for Zero-Backend P2P Online Multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async></script>
+
   <!-- Google Fonts for playful royal jungle typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -177,6 +180,28 @@
         </div>
       </div>
 
+      <!-- Online Multiplayer (LIVE P2P) 3D Card -->
+      <div class="mode-card-3d mode-card-online">
+        <div class="corner-ribbon corner-ribbon-gold">LIVE P2P</div>
+        <div class="online-card-top">
+          <div class="mode-card-header">ONLINE MULTIPLAYER</div>
+          <div class="online-count-pills" id="online-count-selector" role="radiogroup" aria-label="Online player count">
+            <button class="count-pill active" data-count="2" type="button">2P</button>
+            <button class="count-pill" data-count="3" type="button">3P</button>
+            <button class="count-pill" data-count="4" type="button">4P</button>
+          </div>
+        </div>
+        <div class="online-actions-row">
+          <button id="btn-create-room" class="mode-btn mode-btn-online-create" type="button">
+            <span>🌐 CREATE ROOM</span>
+          </button>
+          <div class="join-room-group">
+            <input id="input-room-code" class="room-code-input" type="text" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="5-letter room code" />
+            <button id="btn-join-room" class="btn-join-3d" type="button">JOIN</button>
+          </div>
+        </div>
+      </div>
+
       <!-- VS Smart Bot 3D Card -->
       <div class="mode-card-3d mode-card-emerald">
         <div class="corner-ribbon corner-ribbon-gold">VS AI</div>
@@ -222,6 +247,32 @@
         <button id="btn-resume" class="btn-text hidden" type="button">
           Resume Current Match
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Online Waiting Room Modal -->
+  <div id="modal-waiting" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="waiting-title">
+    <div class="modal-card modal-lobby modal-waiting-card">
+      <div class="lobby-ribbon-wrap">
+        <div class="lobby-ribbon">
+          <h2 id="waiting-title" class="lobby-ribbon-title">ONLINE LOBBY</h2>
+        </div>
+        <div class="lobby-subplaque">ROOM CODE: <span id="waiting-room-code">-----</span></div>
+      </div>
+
+      <div id="waiting-players-list" class="waiting-players-list"></div>
+      <div id="waiting-status-text" class="waiting-status-text">Waiting for players...</div>
+
+      <div class="modal-stack-actions">
+        <button id="btn-start-online" class="btn-primary btn-full hidden" type="button">
+          🚀 Start Match
+        </button>
+        <div class="waiting-share-row">
+          <button id="btn-copy-room" class="btn-wood-outline" type="button">📋 Copy Code</button>
+          <button id="btn-invite-room" class="btn-gold" type="button">✈️ Invite Friend</button>
+        </div>
+        <button id="btn-leave-room" class="btn-text" type="button">Leave Room</button>
       </div>
     </div>
   </div>
@@ -289,6 +340,7 @@
   <script src="src/telegram.js"></script>
   <script src="src/ads.js"></script>
   <script src="src/board-data.js"></script>
+  <script src="src/multiplayer.js"></script>
   <script src="src/game.js"></script>
 </body>
 </html>
