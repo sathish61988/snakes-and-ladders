@@ -407,6 +407,14 @@
     this._sfxTone(580, 0.055, 'triangle', 0.14, 0, 740);
   };
 
+  JungleAudio.prototype.playPoke = function () {
+    if (this.sfxMuted) return;
+    // Playful cartoon boing + bright sparkle chime
+    this._sfxTone(320, 0.14, 'sine', 0.22, 0, 740);
+    this._sfxTone(540, 0.12, 'triangle', 0.14, 0.055, 880);
+    this._sfxTone(1046.5, 0.22, 'sine', 0.12, 0.11, 1318.5);
+  };
+
   JungleAudio.prototype.playDiceRoll = function () {
     if (this.sfxMuted) return;
     var self = this;
