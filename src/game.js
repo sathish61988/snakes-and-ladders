@@ -30,6 +30,7 @@
     players: [],
     currentPlayerIndex: 0,
     isAnimating: false,
+    isDiceRolling: false,
     gameOver: false,
     matchActive: false,
     shieldUsedThisMatch: false,
@@ -60,7 +61,11 @@
       playersStrip: document.getElementById('players-strip'),
       statusBanner: document.getElementById('status-banner'),
       modeBadge: document.getElementById('mode-badge'),
+      diceUnit: document.getElementById('dice-unit'),
+      dicePedestal: document.getElementById('dice-pedestal'),
+      diceScene: document.getElementById('dice-scene'),
       diceCube: document.getElementById('dice-cube'),
+      diceTapLabel: document.getElementById('dice-tap-label'),
       btnRoll: document.getElementById('btn-roll'),
       btnRollSub: document.getElementById('btn-roll-sub'),
       btnLuckyReroll: document.getElementById('btn-lucky-reroll'),
@@ -1028,20 +1033,72 @@
     fig.classList.add('is-hopping');
   }
 
+  function isBlockingModalOpen() {
+    return Boolean(
+      (dom.modalMenu && !dom.modalMenu.classList.contains('hidden')) ||
+      (dom.passPlaySetupModal && !dom.passPlaySetupModal.classList.contains('hidden')) ||
+      (dom.modalWaiting && !dom.modalWaiting.classList.contains('hidden')) ||
+      (dom.modalRules && !dom.modalRules.classList.contains('hidden')) ||
+      (dom.modalShield && !dom.modalShield.classList.contains('hidden')) ||
+      (dom.modalVictory && !dom.modalVictory.classList.contains('hidden'))
+    );
+  }
+
+  function canLocalPlayerRollDice() {
+    if (!state.matchActive || state.gameOver || state.isAnimating || state.isDiceRolling) return false;
+    if (isBlockingModalOpen()) return false;
+    var player = state.players[state.currentPlayerIndex];
+    if (!player || player.isBot) return false;
+    if (state.mode === 'online' && player.peerId !== mp.myPeerId) return false;
+    return true;
+  }
+
   function updateControlsUI() {
     var player = state.players[state.currentPlayerIndex];
     var isLocalOnlineTurn =
       state.mode !== 'online' || (player && player.peerId === mp.myPeerId);
-    var isHumanTurn = Boolean(
-      player && !player.isBot && isLocalOnlineTurn && !state.isAnimating && !state.gameOver
-    );
+    var canRoll = canLocalPlayerRollDice();
 
-    dom.btnRoll.disabled = !isHumanTurn;
+    dom.btnRoll.disabled = !canRoll;
+    if (dom.dicePedestal) {
+      dom.dicePedestal.classList.toggle('can-roll', canRoll);
+      dom.dicePedestal.classList.toggle('is-rolling', state.isDiceRolling);
+      dom.dicePedestal.classList.toggle('is-disabled', !canRoll);
+      dom.dicePedestal.setAttribute('aria-disabled', String(!canRoll));
+      dom.dicePedestal.tabIndex = canRoll ? 0 : -1;
+    }
+    if (dom.diceUnit) {
+      dom.diceUnit.classList.toggle('can-roll', canRoll);
+      dom.diceUnit.classList.toggle('is-disabled', !canRoll);
+    }
+
+    if (dom.diceTapLabel) {
+      if (!state.matchActive || !player) {
+        dom.diceTapLabel.textContent = 'TAP DICE';
+      } else if (state.gameOver) {
+        dom.diceTapLabel.textContent = 'DONE';
+      } else if (state.isDiceRolling) {
+        dom.diceTapLabel.textContent = 'ROLLING...';
+      } else if (state.isAnimating) {
+        dom.diceTapLabel.textContent = 'MOVING...';
+      } else if (player.isBot) {
+        dom.diceTapLabel.textContent = 'AI TURN';
+      } else if (state.mode === 'online' && !isLocalOnlineTurn) {
+        dom.diceTapLabel.textContent = 'WAIT...';
+      } else {
+        dom.diceTapLabel.textContent = 'TAP DICE';
+      }
+    }
+
     if (player) {
       if (player.isBot) {
         dom.btnRollSub.textContent = player.name + ' thinking...';
       } else if (state.mode === 'online' && !isLocalOnlineTurn) {
         dom.btnRollSub.textContent = 'Waiting for ' + player.name + '...';
+      } else if (state.isDiceRolling) {
+        dom.btnRollSub.textContent = 'Rolling...';
+      } else if (state.isAnimating) {
+        dom.btnRollSub.textContent = player.name + ' moving...';
       } else {
         dom.btnRollSub.textContent = player.name + "'s turn";
       }
@@ -1049,7 +1106,7 @@
       dom.btnRollSub.textContent = 'Select a mode';
     }
 
-    var showReroll = isHumanTurn && !state.luckyRerollUsed;
+    var showReroll = canRoll && !state.luckyRerollUsed;
     dom.btnLuckyReroll.classList.toggle('hidden', !showReroll);
   }
 
@@ -1078,8 +1135,10 @@
     state.mode = 'online';
     state.currentPlayerIndex = 0;
     state.isAnimating = false;
+    state.isDiceRolling = false;
     state.gameOver = false;
     state.matchActive = true;
+    if (dom.dicePedestal) dom.dicePedestal.classList.remove('is-rolling', 'dice-landed', 'is-pressing');
     state.shieldUsedThisMatch = false;
     state.luckyRerollUsed = false;
     state.turnsCount = 0;
@@ -1115,8 +1174,10 @@
     state.mode = mode;
     state.currentPlayerIndex = 0;
     state.isAnimating = false;
+    state.isDiceRolling = false;
     state.gameOver = false;
     state.matchActive = true;
+    if (dom.dicePedestal) dom.dicePedestal.classList.remove('is-rolling', 'dice-landed', 'is-pressing');
     state.shieldUsedThisMatch = false;
     state.luckyRerollUsed = false;
     state.turnsCount = 0;
@@ -1280,14 +1341,29 @@
   }
 
   function rollDiceAnimation(forcedRoll) {
+    state.isDiceRolling = true;
+    if (dom.dicePedestal) {
+      dom.dicePedestal.classList.remove('dice-landed', 'is-pressing');
+      dom.dicePedestal.classList.add('is-rolling');
+    }
+    updateControlsUI();
     audio.playDiceRoll();
     triggerHaptic('dice_roll');
     dom.diceCube.classList.add('rolling');
-    return sleep(540).then(function () {
+    return sleep(460).then(function () {
       var roll = typeof forcedRoll === 'number' ? forcedRoll : Math.floor(Math.random() * 6) + 1;
       dom.diceCube.classList.remove('rolling');
       dom.diceCube.dataset.face = String(roll);
-      return sleep(260).then(function () {
+      return sleep(340).then(function () {
+        state.isDiceRolling = false;
+        if (dom.dicePedestal) {
+          dom.dicePedestal.classList.remove('is-rolling');
+          dom.dicePedestal.classList.add('dice-landed');
+          setTimeout(function () {
+            if (dom.dicePedestal) dom.dicePedestal.classList.remove('dice-landed');
+          }, 250);
+        }
+        updateControlsUI();
         return roll;
       });
     });
@@ -1472,6 +1548,7 @@
 
   function advanceTurn(keepSamePlayer) {
     state.isAnimating = false;
+    state.isDiceRolling = false;
     if (!keepSamePlayer) {
       state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
     }
@@ -1612,8 +1689,72 @@
       });
     }
 
-    dom.btnRoll.addEventListener('click', function () {
+    var diceTouchStart = null;
+    var lastDiceTouchAt = 0;
+
+    function handleDiceRollRequest(e) {
+      if (e && e._jqDiceHandled) return;
+      if (e) e._jqDiceHandled = true;
+      if (!canLocalPlayerRollDice()) return;
       executeTurn(false);
+    }
+
+    function bindDirectDiceTarget(targetEl) {
+      if (!targetEl) return;
+      targetEl.addEventListener('touchstart', function (e) {
+        if (e._jqDiceTouchStart) return;
+        e._jqDiceTouchStart = true;
+        if (!canLocalPlayerRollDice()) {
+          diceTouchStart = null;
+          return;
+        }
+        var t = e.touches && e.touches[0];
+        diceTouchStart = t ? { x: t.clientX, y: t.clientY } : { x: 0, y: 0 };
+        if (dom.dicePedestal) dom.dicePedestal.classList.add('is-pressing');
+      }, { passive: true });
+
+      targetEl.addEventListener('touchend', function (e) {
+        if (e._jqDiceTouchEnd) return;
+        e._jqDiceTouchEnd = true;
+        if (dom.dicePedestal) dom.dicePedestal.classList.remove('is-pressing');
+        if (!diceTouchStart) return;
+        var t = e.changedTouches && e.changedTouches[0];
+        var dx = t ? Math.abs(t.clientX - diceTouchStart.x) : 0;
+        var dy = t ? Math.abs(t.clientY - diceTouchStart.y) : 0;
+        diceTouchStart = null;
+        if (dx > 20 || dy > 20) return;
+        if (!canLocalPlayerRollDice()) return;
+        lastDiceTouchAt = Date.now();
+        e.preventDefault();
+        handleDiceRollRequest(e);
+      }, { passive: false });
+
+      targetEl.addEventListener('touchcancel', function () {
+        diceTouchStart = null;
+        if (dom.dicePedestal) dom.dicePedestal.classList.remove('is-pressing');
+      }, { passive: true });
+
+      targetEl.addEventListener('click', function (e) {
+        if (Date.now() - lastDiceTouchAt < 450) return;
+        handleDiceRollRequest(e);
+      });
+    }
+
+    bindDirectDiceTarget(dom.diceCube);
+    bindDirectDiceTarget(dom.dicePedestal);
+    bindDirectDiceTarget(dom.diceTapLabel);
+
+    if (dom.dicePedestal) {
+      dom.dicePedestal.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleDiceRollRequest(e);
+        }
+      });
+    }
+
+    dom.btnRoll.addEventListener('click', function (e) {
+      handleDiceRollRequest(e);
     });
 
     dom.btnLuckyReroll.addEventListener('click', async function () {
@@ -1724,11 +1865,13 @@
       audio.playClick();
       dom.btnResume.classList.toggle('hidden', !state.matchActive || state.gameOver);
       dom.modalMenu.classList.remove('hidden');
+      updateControlsUI();
     });
 
     dom.btnResume.addEventListener('click', function () {
       audio.playClick();
       dom.modalMenu.classList.add('hidden');
+      updateControlsUI();
     });
 
     dom.btnPlayAgain.addEventListener('click', function () {

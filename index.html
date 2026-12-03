@@ -87,16 +87,25 @@
       </div>
 
       <div class="dock-main">
-        <!-- 3D CSS Dice -->
-        <div class="dice-pedestal" id="dice-pedestal">
-          <div class="dice-cube" id="dice-cube" data-face="1" aria-live="polite" aria-label="Dice">
-            <div class="dice-face face-1"><span class="pip"></span></div>
-            <div class="dice-face face-2"><span class="pip"></span><span class="pip"></span></div>
-            <div class="dice-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-            <div class="dice-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-            <div class="dice-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
-            <div class="dice-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+        <!-- 3D CSS Dice (Direct Tap-to-Roll) -->
+        <div class="dice-unit" id="dice-unit">
+          <div class="dice-pedestal" id="dice-pedestal" role="button" tabindex="0" aria-label="Tap dice to roll" aria-disabled="true">
+            <span class="dice-pulse-ring" aria-hidden="true"></span>
+            <div class="dice-scene" id="dice-scene">
+              <div class="dice-cube" id="dice-cube" data-face="1" aria-live="polite" aria-label="Dice">
+                <span class="cube-core core-xy" aria-hidden="true"></span>
+                <span class="cube-core core-xz" aria-hidden="true"></span>
+                <span class="cube-core core-yz" aria-hidden="true"></span>
+                <div class="dice-face face-1"><span class="pip"></span></div>
+                <div class="dice-face face-2"><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+                <div class="dice-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+              </div>
+            </div>
           </div>
+          <span class="dice-tap-label" id="dice-tap-label">TAP DICE</span>
         </div>
 
         <!-- Primary Roll & Lucky Re-Roll Controls -->
