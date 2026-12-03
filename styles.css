@@ -96,8 +96,10 @@ body {
   width: 100%;
   max-width: 520px;
   height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   margin: 0 auto;
-  padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   gap: 6px;
 }
 
@@ -304,16 +306,19 @@ body {
 
 /* 3D Sculpted Wooden Board & Perspective Depth */
 .board-stage {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 2px 0;
   perspective: 950px;
 }
 
 .wood-frame {
-  width: min(100%, 468px, calc(100dvh - 216px));
+  width: min(100%, 460px, calc(100dvh - 248px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  max-height: 100%;
   aspect-ratio: 1 / 1;
   padding: 11px;
   border-radius: 22px;
@@ -823,13 +828,16 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
   z-index: 60;
   pointer-events: auto;
   background: rgba(5, 46, 22, 0.66);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  box-sizing: border-box;
 }
 
 .modal-card {
@@ -837,9 +845,10 @@ body {
   z-index: 61;
   pointer-events: auto;
   width: 100%;
-  max-width: 408px;
-  max-height: calc(100dvh - 20px);
+  max-width: 430px;
+  max-height: 92dvh;
   overflow-y: auto;
+  margin: auto;
   border-radius: 24px;
   padding: 16px 15px;
   background: linear-gradient(180deg, #166534 0%, #14532d 100%);
@@ -1600,13 +1609,18 @@ body {
   justify-content: space-around;
 }
 
+#modal-rules {
+  z-index: 2050;
+}
+
 /* Mini Audio Popover (Independent BGM & SFX) */
 .audio-popover {
   position: fixed;
-  top: max(54px, calc(env(safe-area-inset-top) + 48px));
-  right: 12px;
+  top: max(56px, calc(env(safe-area-inset-top) + 48px));
+  right: max(12px, env(safe-area-inset-right), calc(50vw - 210px));
   z-index: 2100;
-  width: 210px;
+  width: 216px;
+  max-width: calc(100vw - 24px);
   padding: 10px;
   border-radius: 16px;
   background: linear-gradient(180deg, #92400e 0%, #451a03 100%);
@@ -1666,7 +1680,7 @@ body {
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 120;
+  z-index: 2200;
   background: #451a03;
   color: #fef3c7;
   border: 1.5px solid var(--royal-gold);
