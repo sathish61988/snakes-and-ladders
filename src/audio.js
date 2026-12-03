@@ -112,6 +112,34 @@
     this._tone(480, 0.55, 'sine', 0.12, 0.04, 110);
   };
 
+  JungleAudio.prototype.playSnakeHiss = function () {
+    var ctx = this._ensureContext();
+    if (!ctx) return;
+    var bufferSize = Math.floor(ctx.sampleRate * 0.36);
+    var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    var noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    var filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(3400, ctx.currentTime);
+    filter.Q.setValueAtTime(2.2, ctx.currentTime);
+
+    var gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+  };
+
   JungleAudio.prototype.playShield = function () {
     this._tone(523.25, 0.12, 'triangle', 0.16, 0);
     this._tone(659.25, 0.14, 'triangle', 0.16, 0.08);

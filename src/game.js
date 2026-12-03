@@ -16,7 +16,6 @@
   var PLAYER_PRESETS = boardData.PLAYER_PRESETS;
   var BOT_NAMES = boardData.BOT_NAMES;
 
-  var SVG_NS = 'http://www.w3.org/2000/svg';
   var dom = {};
 
   var state = {
@@ -38,12 +37,17 @@
     confettiRaf: null,
     fireflyRaf: null,
     heroRaf: null,
+    boardRaf: null,
+    snakeAnim: null,
+    activeLadderFrom: null,
+    climbSparkles: [],
   };
 
   function cacheDom() {
     dom = {
       jungleBgCanvas: document.getElementById('jungle-bg-canvas'),
       heroShowcaseCanvas: document.getElementById('hero-showcase-canvas'),
+      woodFrame: document.querySelector('.wood-frame'),
       boardGrid: document.getElementById('board-grid'),
       boardOverlay: document.getElementById('board-overlay'),
       pawnsLayer: document.getElementById('pawns-layer'),
@@ -460,46 +464,46 @@
     }
   }
 
-  function createSvgEl(tag, attrs) {
-    var el = document.createElementNS(SVG_NS, tag);
-    if (attrs) {
-      Object.keys(attrs).forEach(function (k) {
-        el.setAttribute(k, String(attrs[k]));
-      });
-    }
-    return el;
+  /* ---------------- 60fps Canvas Snakes, Ladders & Sparkles ---------------- */
+
+  function evalCubic(p0, c1, c2, p1, t) {
+    var u = 1 - t;
+    var tt = t * t;
+    var uu = u * u;
+    var uuu = uu * u;
+    var ttt = tt * t;
+    return {
+      x: uuu * p0.x + 3 * uu * t * c1.x + 3 * u * tt * c2.x + ttt * p1.x,
+      y: uuu * p0.y + 3 * uu * t * c1.y + 3 * u * tt * c2.y + ttt * p1.y,
+    };
   }
 
-  function buildSvgDefs() {
-    var defs = createSvgEl('defs');
+  function getSnakeCurve(snake, idx) {
+    var headCoords = getTileCoords(snake.from);
+    var tailCoords = getTileCoords(snake.to);
+    var head = { x: headCoords.svgX, y: headCoords.svgY };
+    var tail = { x: tailCoords.svgX, y: tailCoords.svgY };
+    var dx = tail.x - head.x;
+    var dy = tail.y - head.y;
+    var len = Math.hypot(dx, dy);
+    var px = -dy / len;
+    var py = dx / len;
+    var amp = Math.min(68, Math.max(36, len * 0.18)) * (idx % 2 === 0 ? 1 : -1);
 
-    // Bamboo rail gradient
-    var bambooGrad = createSvgEl('linearGradient', { id: 'bamboo-grad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
-    bambooGrad.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fef08a' }));
-    bambooGrad.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': '#ca8a04' }));
-    bambooGrad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#713f12' }));
-    defs.appendChild(bambooGrad);
-
-    // Metallic gold binding gradient
-    var goldBind = createSvgEl('linearGradient', { id: 'gold-bind', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
-    goldBind.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fef9c3' }));
-    goldBind.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': '#f59e0b' }));
-    goldBind.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#92400e' }));
-    defs.appendChild(goldBind);
-
-    // Radial gradients for 3D snake heads
-    SNAKES.forEach(function (snake, idx) {
-      var rad = createSvgEl('radialGradient', { id: 'snake-head-' + idx, cx: '35%', cy: '32%', r: '68%' });
-      rad.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fef9c3', 'stop-opacity': '0.9' }));
-      rad.appendChild(createSvgEl('stop', { offset: '28%', 'stop-color': snake.color }));
-      rad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': snake.stripe }));
-      defs.appendChild(rad);
-    });
-
-    return defs;
+    return {
+      head: head,
+      tail: tail,
+      c1: { x: head.x + dx * 0.33 + px * amp, y: head.y + dy * 0.33 + py * amp },
+      c2: { x: head.x + dx * 0.68 - px * amp, y: head.y + dy * 0.68 - py * amp },
+      px: px,
+      py: py,
+      dx: dx,
+      dy: dy,
+      len: len,
+    };
   }
 
-  function drawLadder(ladder) {
+  function drawCanvasLadder(ctx, ladder, idx, now) {
     var start = getTileCoords(ladder.from);
     var end = getTileCoords(ladder.to);
     var dx = end.svgX - start.svgX;
@@ -510,26 +514,25 @@
     var px = -uy;
     var py = ux;
     var halfW = 17;
+    var isClimbingThis = state.activeLadderFrom === ladder.from;
 
-    var g = createSvgEl('g', {
-      class: 'ladder-group',
-      'data-ladder-from': ladder.from,
-    });
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    if (isClimbingThis) {
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 18;
+    }
 
     // Soft cast shadow onto tiles
-    g.appendChild(
-      createSvgEl('line', {
-        x1: start.svgX + 6,
-        y1: start.svgY + 8,
-        x2: end.svgX + 6,
-        y2: end.svgY + 8,
-        stroke: 'rgba(15, 23, 42, 0.28)',
-        'stroke-width': 42,
-        'stroke-linecap': 'round',
-      })
-    );
+    ctx.beginPath();
+    ctx.moveTo(start.svgX + 6, start.svgY + 8);
+    ctx.lineTo(end.svgX + 6, end.svgY + 8);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.lineWidth = 40;
+    ctx.stroke();
 
-    // Bamboo rungs + metallic gold bindings
+    // Rungs + gold bindings
     var rungCount = Math.max(4, Math.floor(len / 40));
     for (var i = 1; i < rungCount; i++) {
       var t = i / rungCount;
@@ -540,245 +543,342 @@
       var x2 = cx + px * halfW;
       var y2 = cy + py * halfW;
 
-      // Rung shadow
-      g.appendChild(
-        createSvgEl('line', {
-          x1: x1 + 2,
-          y1: y1 + 3,
-          x2: x2 + 2,
-          y2: y2 + 3,
-          stroke: 'rgba(0,0,0,0.25)',
-          'stroke-width': 9,
-          'stroke-linecap': 'round',
-        })
-      );
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 9;
+      ctx.stroke();
 
-      // Rung cylindrical base
-      g.appendChild(
-        createSvgEl('line', {
-          x1: x1,
-          y1: y1,
-          x2: x2,
-          y2: y2,
-          stroke: '#854d0e',
-          'stroke-width': 9,
-          'stroke-linecap': 'round',
-        })
-      );
+      ctx.beginPath();
+      ctx.moveTo(x1, y1 - 1);
+      ctx.lineTo(x2, y2 - 1);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
 
-      // Rung specular highlight
-      g.appendChild(
-        createSvgEl('line', {
-          x1: x1,
-          y1: y1 - 1,
-          x2: x2,
-          y2: y2 - 1,
-          stroke: '#fde047',
-          'stroke-width': 3.5,
-          'stroke-linecap': 'round',
-        })
-      );
-
-      // Metallic gold joint bindings at each rail
       [-1, 1].forEach(function (side) {
-        g.appendChild(
-          createSvgEl('circle', {
-            cx: cx + px * halfW * side,
-            cy: cy + py * halfW * side,
-            r: 5.2,
-            fill: 'url(#gold-bind)',
-            stroke: '#78350f',
-            'stroke-width': 1.5,
-          })
-        );
+        ctx.beginPath();
+        ctx.arc(cx + px * halfW * side, cy + py * halfW * side, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#78350f';
+        ctx.stroke();
       });
     }
 
-    // Thick 3D cylindrical bamboo side rails
+    // Side rails
+    var railGrad = ctx.createLinearGradient(start.svgX, start.svgY, end.svgX, end.svgY);
+    railGrad.addColorStop(0, '#fef08a');
+    railGrad.addColorStop(0.5, '#ca8a04');
+    railGrad.addColorStop(1, '#713f12');
+
     [-1, 1].forEach(function (side) {
       var ox = px * halfW * side;
       var oy = py * halfW * side;
-      // Outer dark wood rim
-      g.appendChild(
-        createSvgEl('line', {
-          x1: start.svgX + ox,
-          y1: start.svgY + oy,
-          x2: end.svgX + ox,
-          y2: end.svgY + oy,
-          stroke: '#713f12',
-          'stroke-width': 12,
-          'stroke-linecap': 'round',
-        })
-      );
-      // Bamboo body
-      g.appendChild(
-        createSvgEl('line', {
-          x1: start.svgX + ox,
-          y1: start.svgY + oy,
-          x2: end.svgX + ox,
-          y2: end.svgY + oy,
-          stroke: 'url(#bamboo-grad)',
-          'stroke-width': 8,
-          'stroke-linecap': 'round',
-        })
-      );
-      // Cylindrical top highlight
-      g.appendChild(
-        createSvgEl('line', {
-          x1: start.svgX + ox - 1.5,
-          y1: start.svgY + oy - 1.5,
-          x2: end.svgX + ox - 1.5,
-          y2: end.svgY + oy - 1.5,
-          stroke: '#fef9c3',
-          'stroke-width': 2.2,
-          'stroke-linecap': 'round',
-          opacity: 0.85,
-        })
-      );
+
+      ctx.beginPath();
+      ctx.moveTo(start.svgX + ox, start.svgY + oy);
+      ctx.lineTo(end.svgX + ox, end.svgY + oy);
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 12;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(start.svgX + ox, start.svgY + oy);
+      ctx.lineTo(end.svgX + ox, end.svgY + oy);
+      ctx.strokeStyle = railGrad;
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(start.svgX + ox - 1.5, start.svgY + oy - 1.5);
+      ctx.lineTo(end.svgX + ox - 1.5, end.svgY + oy - 1.5);
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
     });
 
-    return g;
+    // Upward-travelling golden light shimmer
+    var shimmerT = (now * 0.00055 + idx * 0.17) % 1;
+    var sx = start.svgX + dx * shimmerT;
+    var sy = start.svgY + dy * shimmerT;
+    var shimGrad = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+    shimGrad.addColorStop(0, 'rgba(254, 249, 195, 0.85)');
+    shimGrad.addColorStop(0.5, 'rgba(253, 224, 71, 0.35)');
+    shimGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = shimGrad;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
-  function drawSnake(snake, idx) {
-    var head = getTileCoords(snake.from);
-    var tail = getTileCoords(snake.to);
-    var dx = tail.svgX - head.svgX;
-    var dy = tail.svgY - head.svgY;
-    var len = Math.hypot(dx, dy);
-    var px = -dy / len;
-    var py = dx / len;
-    var amp = Math.min(68, Math.max(36, len * 0.18)) * (idx % 2 === 0 ? 1 : -1);
+  function drawCanvasSnake(ctx, snake, idx, now, activeHumanPos) {
+    var curve = getSnakeCurve(snake, idx);
+    var isDanger = activeHumanPos !== null && snake.from - activeHumanPos >= 1 && snake.from - activeHumanPos <= 6;
+    var anim = state.snakeAnim && state.snakeAnim.snakeFrom === snake.from ? state.snakeAnim : null;
 
-    var c1x = head.svgX + dx * 0.33 + px * amp;
-    var c1y = head.svgY + dy * 0.33 + py * amp;
-    var c2x = head.svgX + dx * 0.68 - px * amp;
-    var c2y = head.svgY + dy * 0.68 - py * amp;
+    // Sample 28 points with sinusoidal breathing/slithering ripple
+    var pts = [];
+    var steps = 28;
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps;
+      var basePt = evalCubic(curve.head, curve.c1, curve.c2, curve.tail, t);
+      var ripple = Math.sin(now * 0.0032 + t * 7.5 + idx * 1.3) * 4.5 * Math.sin(t * Math.PI);
+      pts.push({
+        x: basePt.x + curve.px * ripple,
+        y: basePt.y + curve.py * ripple,
+      });
+    }
 
-    var pathD = 'M ' + head.svgX + ' ' + head.svgY + ' C ' + c1x + ' ' + c1y + ', ' + c2x + ' ' + c2y + ', ' + tail.svgX + ' ' + tail.svgY;
+    function tracePts(offsetX, offsetY) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x + offsetX, pts[0].y + offsetY);
+      for (var k = 1; k < pts.length; k++) {
+        ctx.lineTo(pts[k].x + offsetX, pts[k].y + offsetY);
+      }
+    }
 
-    var g = createSvgEl('g', {
-      class: 'snake-group',
-      style: 'animation-delay: ' + idx * 0.45 + 's',
-    });
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    // Soft ambient drop shadow beneath body
-    g.appendChild(
-      createSvgEl('path', {
-        d: pathD,
-        fill: 'none',
-        stroke: 'rgba(15, 23, 42, 0.3)',
-        'stroke-width': 27,
-        'stroke-linecap': 'round',
-        transform: 'translate(5, 7)',
-      })
-    );
+    // Ambient drop shadow
+    tracePts(5, 7);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
+    ctx.lineWidth = 26;
+    ctx.stroke();
 
-    // Dark shaded underside rim
-    g.appendChild(
-      createSvgEl('path', {
-        d: pathD,
-        fill: 'none',
-        stroke: snake.stripe,
-        'stroke-width': 24,
-        'stroke-linecap': 'round',
-      })
-    );
+    // Outer dark stripe rim
+    tracePts(0, 0);
+    ctx.strokeStyle = snake.stripe;
+    ctx.lineWidth = 23;
+    ctx.stroke();
 
     // Plump vibrant mid-body
-    g.appendChild(
-      createSvgEl('path', {
-        d: pathD,
-        fill: 'none',
-        stroke: snake.color,
-        'stroke-width': 17,
-        'stroke-linecap': 'round',
-      })
-    );
+    tracePts(0, 0);
+    ctx.strokeStyle = snake.color;
+    ctx.lineWidth = 16;
+    ctx.stroke();
 
-    // Scale pattern spots
-    g.appendChild(
-      createSvgEl('path', {
-        d: pathD,
-        fill: 'none',
-        stroke: '#fef9c3',
-        'stroke-width': 8,
-        'stroke-dasharray': '3 17',
-        'stroke-linecap': 'round',
-        opacity: 0.72,
-      })
-    );
+    // Scale spots
+    ctx.setLineDash([3, 17]);
+    tracePts(0, 0);
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.72)';
+    ctx.lineWidth = 7.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // 3D Dorsal specular highlight
-    g.appendChild(
-      createSvgEl('path', {
-        d: pathD,
-        fill: 'none',
-        stroke: 'rgba(255, 255, 255, 0.42)',
-        'stroke-width': 4,
-        'stroke-linecap': 'round',
-        transform: 'translate(-2, -2)',
-      })
-    );
+    // Dorsal specular highlight
+    tracePts(-2, -2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+    ctx.lineWidth = 3.8;
+    ctx.stroke();
 
-    // Forked crimson tongue
-    var angle = Math.atan2(dy, dx);
-    var tx = head.svgX - Math.cos(angle) * 24;
-    var ty = head.svgY - Math.sin(angle) * 24;
-    g.appendChild(
-      createSvgEl('line', {
-        x1: head.svgX,
-        y1: head.svgY,
-        x2: tx,
-        y2: ty,
-        stroke: '#ef4444',
-        'stroke-width': 3.5,
-        'stroke-linecap': 'round',
-      })
-    );
+    // Swallow-bulge lump travelling down curve
+    if (anim && anim.type === 'swallow') {
+      var bt = Math.min(1, (now - anim.startTime) / anim.duration);
+      var bIdx = Math.min(steps - 1, Math.floor(bt * steps));
+      var frac = bt * steps - bIdx;
+      var bx = pts[bIdx].x + (pts[bIdx + 1].x - pts[bIdx].x) * frac;
+      var by = pts[bIdx].y + (pts[bIdx + 1].y - pts[bIdx].y) * frac;
+      var bulgeGrad = ctx.createRadialGradient(bx - 5, by - 5, 3, bx, by, 24);
+      bulgeGrad.addColorStop(0, '#fef9c3');
+      bulgeGrad.addColorStop(0.35, snake.color);
+      bulgeGrad.addColorStop(1, snake.stripe);
+      ctx.beginPath();
+      ctx.arc(bx, by, 23, 0, Math.PI * 2);
+      ctx.fillStyle = bulgeGrad;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = snake.stripe;
+      ctx.stroke();
+    }
 
-    // Raised 3D Head Shadow
-    g.appendChild(
-      createSvgEl('circle', {
-        cx: head.svgX + 3,
-        cy: head.svgY + 4,
-        r: 19,
-        fill: 'rgba(15, 23, 42, 0.32)',
-      })
-    );
+    // Head position with bite lunge or stunned recoil
+    var hx = pts[0].x;
+    var hy = pts[0].y;
+    var angle = Math.atan2(curve.dy, curve.dx);
+    if (anim && anim.type === 'bite') {
+      var biteP = Math.sin(Math.min(1, (now - anim.startTime) / 360) * Math.PI);
+      hx -= Math.cos(angle) * 14 * biteP;
+      hy -= Math.sin(angle) * 14 * biteP;
+    } else if (anim && anim.type === 'stunned') {
+      var stunP = Math.sin(Math.min(1, (now - anim.startTime) / 600) * Math.PI);
+      hx += Math.cos(angle) * 12 * stunP;
+      hy += Math.sin(angle) * 12 * stunP;
+    }
+
+    // Danger proximity warning aura
+    if (isDanger) {
+      var pulse = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.009));
+      var warnGrad = ctx.createRadialGradient(hx, hy, 12, hx, hy, 44);
+      warnGrad.addColorStop(0, 'rgba(239, 68, 68, ' + pulse.toFixed(2) + ')');
+      warnGrad.addColorStop(0.6, 'rgba(245, 158, 11, ' + (pulse * 0.55).toFixed(2) + ')');
+      warnGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = warnGrad;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 44, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Animated red forked-tongue flick
+    var tongueFreq = isDanger ? 0.008 : 0.0022;
+    var tongueWave = Math.sin(now * tongueFreq + idx * 1.9);
+    if (tongueWave > 0.25 || (anim && anim.type === 'bite')) {
+      var ext = anim && anim.type === 'bite' ? 1 : (tongueWave - 0.25) / 0.75;
+      var tLen = 14 + ext * 14;
+      var tx = hx - Math.cos(angle) * tLen;
+      var ty = hy - Math.sin(angle) * tLen;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(tx, ty);
+      // Fork tips
+      ctx.lineTo(tx - Math.cos(angle + 0.45) * 7, ty - Math.sin(angle + 0.45) * 7);
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - Math.cos(angle - 0.45) * 7, ty - Math.sin(angle - 0.45) * 7);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // Head shadow
+    ctx.beginPath();
+    ctx.arc(hx + 3, hy + 4, 20, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.fill();
 
     // Raised 3D Snake Head
-    g.appendChild(
-      createSvgEl('circle', {
-        cx: head.svgX,
-        cy: head.svgY,
-        r: 19,
-        fill: 'url(#snake-head-' + idx + ')',
-        stroke: snake.stripe,
-        'stroke-width': 3.2,
-      })
-    );
+    var headGrad = ctx.createRadialGradient(hx - 6, hy - 6, 2, hx, hy, 22);
+    headGrad.addColorStop(0, '#fef9c3');
+    headGrad.addColorStop(0.28, snake.color);
+    headGrad.addColorStop(1, snake.stripe);
+    ctx.beginPath();
+    ctx.arc(hx, hy, anim && anim.type === 'bite' ? 23 : 19.5, 0, Math.PI * 2);
+    ctx.fillStyle = headGrad;
+    ctx.fill();
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = snake.stripe;
+    ctx.stroke();
 
-    // Glowing golden eyes with vertical slit pupils
-    [-6.5, 6.5].forEach(function (offset) {
-      var ex = head.svgX + px * offset;
-      var ey = head.svgY + py * offset;
-      g.appendChild(createSvgEl('circle', { cx: ex, cy: ey, r: 5, fill: '#fef08a', stroke: '#78350f', 'stroke-width': 1 }));
-      g.appendChild(createSvgEl('ellipse', { cx: ex, cy: ey, rx: 1.8, ry: 3.6, fill: '#111827' }));
+    // Open-jaw mouth during bite
+    if (anim && anim.type === 'bite') {
+      ctx.beginPath();
+      ctx.arc(hx - Math.cos(angle) * 6, hy - Math.sin(angle) * 6, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fill();
+    }
+
+    // Periodic eye blink
+    var blinkCycle = (now * 0.001 + idx * 0.7) % 3.8;
+    var isBlinking = blinkCycle > 3.62;
+
+    [-6.8, 6.8].forEach(function (offset) {
+      var ex = hx + curve.px * offset;
+      var ey = hy + curve.py * offset;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.scale(1, isBlinking ? 0.15 : 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#78350f';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 1.8, 3.6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#111827';
+      ctx.fill();
+      ctx.restore();
     });
 
-    return g;
+    // Dizzy stars when stunned by Snake Shield
+    if (anim && anim.type === 'stunned') {
+      for (var st = 0; st < 3; st++) {
+        var sa = now * 0.01 + (st * Math.PI * 2) / 3;
+        var sx = hx + Math.cos(sa) * 24;
+        var sy = hy - 18 + Math.sin(sa) * 8;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
   }
 
-  function renderBoardOverlay() {
-    dom.boardOverlay.innerHTML = '';
-    dom.boardOverlay.appendChild(buildSvgDefs());
-    LADDERS.forEach(function (l) {
-      dom.boardOverlay.appendChild(drawLadder(l));
-    });
-    SNAKES.forEach(function (s, i) {
-      dom.boardOverlay.appendChild(drawSnake(s, i));
-    });
+  function spawnClimbSparkles(x, y, count) {
+    for (var i = 0; i < (count || 6); i++) {
+      state.climbSparkles.push({
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 26,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: -0.8 - Math.random() * 1.8,
+        life: 1,
+        size: 5 + Math.random() * 6,
+      });
+    }
+  }
+
+  function updateAndDrawSparkles(ctx) {
+    for (var i = state.climbSparkles.length - 1; i >= 0; i--) {
+      var sp = state.climbSparkles[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.life -= 0.032;
+      if (sp.life <= 0) {
+        state.climbSparkles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.fillStyle = 'rgba(254, 240, 138, ' + sp.life.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.moveTo(0, -sp.size);
+      ctx.lineTo(sp.size * 0.35, -sp.size * 0.35);
+      ctx.lineTo(sp.size, 0);
+      ctx.lineTo(sp.size * 0.35, sp.size * 0.35);
+      ctx.lineTo(0, sp.size);
+      ctx.lineTo(-sp.size * 0.35, sp.size * 0.35);
+      ctx.lineTo(-sp.size, 0);
+      ctx.lineTo(-sp.size * 0.35, -sp.size * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function startBoardAnimationLoop() {
+    var canvas = dom.boardOverlay;
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    function frame(now) {
+      ctx.clearRect(0, 0, 1000, 1000);
+
+      var activePlayer = state.players[state.currentPlayerIndex];
+      var activeHumanPos =
+        activePlayer && !activePlayer.isBot && !state.gameOver ? activePlayer.pos : null;
+
+      LADDERS.forEach(function (l, i) {
+        drawCanvasLadder(ctx, l, i, now);
+      });
+      SNAKES.forEach(function (s, i) {
+        drawCanvasSnake(ctx, s, i, now, activeHumanPos);
+      });
+      updateAndDrawSparkles(ctx);
+
+      state.boardRaf = requestAnimationFrame(frame);
+    }
+
+    if (state.boardRaf) cancelAnimationFrame(state.boardRaf);
+    state.boardRaf = requestAnimationFrame(frame);
   }
 
   /* ---------------- 3D Pawns & Player Strip ---------------- */
@@ -1042,48 +1142,83 @@
     var ladder = LADDER_MAP[player.pos];
     if (ladder) {
       state.laddersClimbed += 1;
+      state.activeLadderFrom = ladder.from;
       setStatus('🪜 ' + player.name + ' climbs ladder ' + ladder.from + ' → ' + ladder.to + '!');
-      var ladderGroup = dom.boardOverlay.querySelector('[data-ladder-from="' + ladder.from + '"]');
-      if (ladderGroup) ladderGroup.classList.add('climbing');
       audio.playLadderClimb();
       telegram.haptic('light');
 
+      var lStart = getTileCoords(ladder.from);
+      var lEnd = getTileCoords(ladder.to);
       var climbPawnEl = document.getElementById('pawn-' + player.id);
-      if (climbPawnEl) climbPawnEl.classList.add('is-climbing');
+      var climbSteps = 5;
+      for (var c = 1; c <= climbSteps; c++) {
+        var ct = c / climbSteps;
+        if (climbPawnEl) {
+          climbPawnEl.style.left = lStart.xPercent + (lEnd.xPercent - lStart.xPercent) * ct + '%';
+          climbPawnEl.style.top = lStart.yPercent + (lEnd.yPercent - lStart.yPercent) * ct + '%';
+        }
+        triggerPawnHop(player.id);
+        spawnClimbSparkles(
+          lStart.svgX + (lEnd.svgX - lStart.svgX) * ct,
+          lStart.svgY + (lEnd.svgY - lStart.svgY) * ct,
+          7
+        );
+        await sleep(145);
+      }
+
       player.pos = ladder.to;
+      state.activeLadderFrom = null;
       renderPawns();
       renderPlayersStrip();
-      await sleep(680);
-      if (climbPawnEl) climbPawnEl.classList.remove('is-climbing');
-      if (ladderGroup) ladderGroup.classList.remove('climbing');
     }
 
     var snake = SNAKE_MAP[player.pos];
     if (snake) {
       state.snakesHit += 1;
-      var shielded = false;
+      // Dramatic snake bite + hiss + board micro-shake
+      state.snakeAnim = { type: 'bite', snakeFrom: snake.from, startTime: performance.now() };
+      audio.playSnakeHiss();
+      telegram.haptic('heavy');
+      if (dom.woodFrame) {
+        dom.woodFrame.classList.remove('board-shake');
+        void dom.woodFrame.offsetWidth;
+        dom.woodFrame.classList.add('board-shake');
+      }
+      setStatus('🐍 ' + snake.name + ' strikes at ' + player.name + '!');
+      await sleep(380);
 
+      var shielded = false;
       if (!player.isBot && !state.shieldUsedThisMatch) {
         shielded = await askSnakeShield(snake.from, snake.to);
       }
 
       if (shielded) {
+        state.snakeAnim = { type: 'stunned', snakeFrom: snake.from, startTime: performance.now() };
         audio.playShield();
         telegram.haptic('heavy');
-        setStatus('🛡️ ' + player.name + ' blocked the ' + snake.name + '!');
-        await sleep(700);
+        setStatus('🛡️ ' + player.name + ' stunned the ' + snake.name + '!');
+        await sleep(650);
+        state.snakeAnim = null;
       } else {
-        setStatus('🐍 ' + snake.name + ' slides ' + player.name + ' to ' + snake.to + '!');
+        setStatus('🐍 ' + snake.name + ' swallows ' + player.name + ' to ' + snake.to + '!');
         audio.playSnakeSlide();
         telegram.haptic('heavy');
 
         var slidePawnEl = document.getElementById('pawn-' + player.id);
-        if (slidePawnEl) slidePawnEl.classList.add('is-sliding');
+        if (slidePawnEl) slidePawnEl.classList.add('is-swallowed');
+        state.snakeAnim = { type: 'swallow', snakeFrom: snake.from, startTime: performance.now(), duration: 850 };
+        await sleep(880);
+        state.snakeAnim = null;
+
         player.pos = snake.to;
+        if (slidePawnEl) {
+          slidePawnEl.classList.remove('is-swallowed');
+          slidePawnEl.classList.add('is-dizzy');
+        }
         renderPawns();
         renderPlayersStrip();
-        await sleep(780);
-        if (slidePawnEl) slidePawnEl.classList.remove('is-sliding');
+        await sleep(520);
+        if (slidePawnEl) slidePawnEl.classList.remove('is-dizzy');
       }
     }
 
@@ -1336,7 +1471,7 @@
     initTelegramProfile();
     updateMuteUI();
     buildBoardGrid();
-    renderBoardOverlay();
+    startBoardAnimationLoop();
     bindEvents();
     updateControlsUI();
   }
