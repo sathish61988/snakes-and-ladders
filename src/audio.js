@@ -1,59 +1,65 @@
 // Web Audio API Sound Synthesizer for Snakes & Ladders: Jungle Quest
 // Zero external audio files required; respects mute state in localStorage.
+(function (global) {
+  'use strict';
 
-const STORAGE_KEY = 'jungle_quest_muted';
+  var STORAGE_KEY = 'jungle_quest_muted';
 
-class JungleAudio {
-  constructor() {
+  function JungleAudio() {
     this.ctx = null;
     this.muted = this._loadMuted();
   }
 
-  _loadMuted() {
+  JungleAudio.prototype._loadMuted = function () {
     try {
       return localStorage.getItem(STORAGE_KEY) === 'true';
-    } catch {
+    } catch (e) {
       return false;
     }
-  }
+  };
 
-  _ensureContext() {
+  JungleAudio.prototype._ensureContext = function () {
     if (this.muted) return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      var AudioCtx = global.AudioContext || global.webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      this.ctx.resume().catch(function () {});
     }
     return this.ctx;
-  }
+  };
 
-  isMuted() {
+  JungleAudio.prototype.isMuted = function () {
     return this.muted;
-  }
+  };
 
-  toggleMute() {
+  JungleAudio.prototype.toggleMute = function () {
     this.muted = !this.muted;
     try {
       localStorage.setItem(STORAGE_KEY, String(this.muted));
-    } catch {
+    } catch (e) {
       // Ignore storage errors in restricted contexts
     }
     if (!this.muted) {
       this.playClick();
     }
     return this.muted;
-  }
+  };
 
-  _tone(freq, duration, type = 'sine', gainVal = 0.16, delay = 0, endFreq = null) {
-    const ctx = this._ensureContext();
+  JungleAudio.prototype._tone = function (freq, duration, type, gainVal, delay, endFreq) {
+    var ctx = this._ensureContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    type = type || 'sine';
+    gainVal = gainVal !== undefined ? gainVal : 0.16;
+    delay = delay || 0;
+    endFreq = endFreq !== undefined ? endFreq : null;
+
+    var now = ctx.currentTime + delay;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
 
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
@@ -70,49 +76,51 @@ class JungleAudio {
 
     osc.start(now);
     osc.stop(now + duration + 0.02);
-  }
+  };
 
-  playClick() {
+  JungleAudio.prototype.playClick = function () {
     this._tone(540, 0.06, 'triangle', 0.1, 0, 680);
-  }
+  };
 
-  playDiceRoll() {
-    // Wooden rattle clatter
-    const taps = [0, 0.06, 0.12, 0.19, 0.27, 0.36];
-    taps.forEach((t, idx) => {
-      const base = 220 + (idx % 3) * 75 + Math.random() * 40;
-      this._tone(base, 0.055, 'triangle', 0.13, t, base * 0.72);
+  JungleAudio.prototype.playDiceRoll = function () {
+    var self = this;
+    var taps = [0, 0.06, 0.12, 0.19, 0.27, 0.36];
+    taps.forEach(function (t, idx) {
+      var base = 220 + (idx % 3) * 75 + Math.random() * 40;
+      self._tone(base, 0.055, 'triangle', 0.13, t, base * 0.72);
     });
-  }
+  };
 
-  playStepHop(stepIndex = 0) {
-    const scale = [392, 440, 493.88, 523.25, 587.33, 659.25];
-    const freq = scale[stepIndex % scale.length];
+  JungleAudio.prototype.playStepHop = function (stepIndex) {
+    var scale = [392, 440, 493.88, 523.25, 587.33, 659.25];
+    var freq = scale[(stepIndex || 0) % scale.length];
     this._tone(freq, 0.09, 'sine', 0.14, 0, freq * 1.18);
-  }
+  };
 
-  playLadderClimb() {
-    const notes = [392, 493.88, 587.33, 659.25, 783.99, 987.77];
-    notes.forEach((freq, i) => {
-      this._tone(freq, 0.13, 'triangle', 0.14, i * 0.075, freq * 1.04);
+  JungleAudio.prototype.playLadderClimb = function () {
+    var self = this;
+    var notes = [392, 493.88, 587.33, 659.25, 783.99, 987.77];
+    notes.forEach(function (freq, i) {
+      self._tone(freq, 0.13, 'triangle', 0.14, i * 0.075, freq * 1.04);
     });
-  }
+  };
 
-  playSnakeSlide() {
-    const ctx = this._ensureContext();
+  JungleAudio.prototype.playSnakeSlide = function () {
+    var ctx = this._ensureContext();
     if (!ctx) return;
     this._tone(620, 0.58, 'sawtooth', 0.09, 0, 140);
     this._tone(480, 0.55, 'sine', 0.12, 0.04, 110);
-  }
+  };
 
-  playShield() {
+  JungleAudio.prototype.playShield = function () {
     this._tone(523.25, 0.12, 'triangle', 0.16, 0);
     this._tone(659.25, 0.14, 'triangle', 0.16, 0.08);
     this._tone(1046.5, 0.25, 'sine', 0.18, 0.16);
-  }
+  };
 
-  playVictory() {
-    const fanfare = [
+  JungleAudio.prototype.playVictory = function () {
+    var self = this;
+    var fanfare = [
       { f: 523.25, d: 0.14, t: 0 },
       { f: 659.25, d: 0.14, t: 0.12 },
       { f: 783.99, d: 0.14, t: 0.24 },
@@ -120,8 +128,11 @@ class JungleAudio {
       { f: 783.99, d: 0.15, t: 0.56 },
       { f: 1046.5, d: 0.55, t: 0.72 },
     ];
-    fanfare.forEach((n) => this._tone(n.f, n.d, 'triangle', 0.17, n.t));
-  }
-}
+    fanfare.forEach(function (n) {
+      self._tone(n.f, n.d, 'triangle', 0.17, n.t);
+    });
+  };
 
-export const audio = new JungleAudio();
+  global.JungleQuest = global.JungleQuest || {};
+  global.JungleQuest.audio = new JungleAudio();
+})(window);

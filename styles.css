@@ -37,7 +37,7 @@ body {
   overflow: hidden;
   font-family: var(--font-body);
   color: var(--text-light);
-  background: radial-gradient(circle at 50% 25%, #166534 0%, #0b3b24 48%, #051e12 100%);
+  background: radial-gradient(circle at 50% 18%, #4ade80 0%, #22c55e 28%, #15803d 68%, #14532d 100%);
   user-select: none;
   touch-action: manipulation;
 }
@@ -274,12 +274,12 @@ body {
   aspect-ratio: 1 / 1;
   padding: 9px;
   border-radius: 18px;
-  background: linear-gradient(145deg, #b45309 0%, #78350f 45%, #451a03 100%);
+  background: linear-gradient(145deg, #d97706 0%, #b45309 48%, #78350f 100%);
   box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.55),
-    inset 0 2px 3px rgba(254, 243, 199, 0.35),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.5);
-  border: 2px solid #d97706;
+    0 14px 30px rgba(0, 0, 0, 0.35),
+    inset 0 2px 3px rgba(254, 243, 199, 0.55),
+    inset 0 -3px 6px rgba(69, 26, 3, 0.45);
+  border: 2px solid #fbbf24;
 }
 
 .wood-inner {
@@ -307,17 +307,17 @@ body {
   align-items: flex-start;
   justify-content: flex-start;
   padding: 2px 3px;
-  border: 0.5px solid rgba(120, 53, 15, 0.16);
+  border: 0.5px solid rgba(120, 53, 15, 0.22);
   font-family: var(--font-display);
   font-size: clamp(0.55rem, 2.2vw, 0.78rem);
   font-weight: 700;
-  color: rgba(69, 26, 3, 0.8);
+  color: #451a03;
 }
 
-.board-tile.tone-0 { background: linear-gradient(135deg, #fef9c3, #fde68a); }
-.board-tile.tone-1 { background: linear-gradient(135deg, #ecfccb, #bef264); }
-.board-tile.tone-2 { background: linear-gradient(135deg, #fffbeb, #fef3c7); }
-.board-tile.tone-3 { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
+.board-tile.tone-0 { background: linear-gradient(135deg, #fef9c3, #fde047); }
+.board-tile.tone-1 { background: linear-gradient(135deg, #ecfccb, #a3e635); }
+.board-tile.tone-2 { background: linear-gradient(135deg, #fffbeb, #fde68a); }
+.board-tile.tone-3 { background: linear-gradient(135deg, #d1fae5, #6ee7b7); }
 
 .board-tile.tile-start {
   background: linear-gradient(135deg, #bbf7d0, #4ade80);
@@ -656,8 +656,9 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  background: rgba(3, 18, 11, 0.78);
+  z-index: 60;
+  pointer-events: auto;
+  background: rgba(5, 46, 22, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -665,11 +666,14 @@ body {
 }
 
 .modal-card {
+  position: relative;
+  z-index: 61;
+  pointer-events: auto;
   width: 100%;
   max-width: 390px;
   border-radius: 22px;
   padding: 20px 18px;
-  background: linear-gradient(180deg, #114b2d 0%, #072618 100%);
+  background: linear-gradient(180deg, #166534 0%, #14532d 100%);
   border: 2.5px solid var(--royal-gold);
   box-shadow: var(--shadow-lg);
   text-align: center;

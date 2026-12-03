@@ -1,12 +1,13 @@
-// Telegram WebApp SDK Integration with graceful browser fallback
+// Telegram WebApp SDK Integration with graceful browser & file:// fallback
+(function (global) {
+  'use strict';
 
-export class TelegramBridge {
-  constructor() {
-    this.tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  function TelegramBridge() {
+    this.tg = global.Telegram && global.Telegram.WebApp ? global.Telegram.WebApp : null;
     this.user = null;
   }
 
-  init() {
+  TelegramBridge.prototype.init = function () {
     if (!this.tg) {
       return {
         isTelegram: false,
@@ -20,31 +21,34 @@ export class TelegramBridge {
       this.tg.ready();
       this.tg.expand();
       if (typeof this.tg.setHeaderColor === 'function') {
-        this.tg.setHeaderColor('#0d3b26');
+        this.tg.setHeaderColor('#15803d');
       }
       if (typeof this.tg.setBackgroundColor === 'function') {
-        this.tg.setBackgroundColor('#051e12');
+        this.tg.setBackgroundColor('#166534');
       }
-    } catch {
+    } catch (e) {
       // Ignore unsupported Telegram client methods
     }
 
-    const rawUser = this.tg.initDataUnsafe && this.tg.initDataUnsafe.user;
+    var rawUser = this.tg.initDataUnsafe && this.tg.initDataUnsafe.user;
     if (rawUser) {
-      const fullName = [rawUser.first_name, rawUser.last_name].filter(Boolean).join(' ').trim();
-      const name = fullName || rawUser.username || 'Explorer';
-      const initials = name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase() || '')
-        .join('') || 'TG';
+      var fullName = [rawUser.first_name, rawUser.last_name].filter(Boolean).join(' ').trim();
+      var name = fullName || rawUser.username || 'Explorer';
+      var initials =
+        name
+          .split(/\s+/)
+          .slice(0, 2)
+          .map(function (p) {
+            return p && p[0] ? p[0].toUpperCase() : '';
+          })
+          .join('') || 'TG';
 
       this.user = {
         isTelegram: true,
-        name,
+        name: name,
         username: rawUser.username || '',
         avatarUrl: rawUser.photo_url || null,
-        initials,
+        initials: initials,
       };
       return this.user;
     }
@@ -55,43 +59,51 @@ export class TelegramBridge {
       avatarUrl: null,
       initials: 'TG',
     };
-  }
+  };
 
-  haptic(type = 'light') {
+  TelegramBridge.prototype.haptic = function (type) {
     try {
-      if (this.tg?.HapticFeedback?.impactOccurred) {
-        this.tg.HapticFeedback.impactOccurred(type);
+      if (this.tg && this.tg.HapticFeedback && typeof this.tg.HapticFeedback.impactOccurred === 'function') {
+        this.tg.HapticFeedback.impactOccurred(type || 'light');
       }
-    } catch {
+    } catch (e) {
       // Ignore if haptic feedback is unavailable
     }
-  }
+  };
 
-  challengeFriends(onFallbackNotify) {
-    const gameUrl = window.location.href.split('#')[0];
-    const text = encodeURIComponent(
+  TelegramBridge.prototype.challengeFriends = function (onFallbackNotify) {
+    var href = global.location && global.location.href ? global.location.href.split('#')[0] : '';
+    var isHttp = /^https?:\/\//i.test(href);
+    var shareTarget = isHttp ? href : 'https://t.me';
+    var text = encodeURIComponent(
       '🐍🪜 I just played Snakes & Ladders: Jungle Quest! Think you can beat me to tile 100? Roll the dice!'
     );
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(gameUrl)}&text=${text}`;
+    var shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(shareTarget) + '&text=' + text;
 
     if (this.tg && typeof this.tg.openTelegramLink === 'function') {
       try {
         this.tg.openTelegramLink(shareUrl);
         return;
-      } catch {
+      } catch (e) {
         // Fall through to browser fallback
       }
     }
 
-    // Browser fallback
-    const popup = window.open(shareUrl, '_blank', 'noopener,noreferrer');
-    if (!popup && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(gameUrl).catch(() => {});
+    var popup = null;
+    try {
+      popup = global.open(shareUrl, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      popup = null;
+    }
+
+    if (!popup && global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+      global.navigator.clipboard.writeText(shareTarget).catch(function () {});
       if (onFallbackNotify) onFallbackNotify('Challenge link copied to clipboard!');
       return;
     }
     if (onFallbackNotify) onFallbackNotify('Opening Telegram share...');
-  }
-}
+  };
 
-export const telegram = new TelegramBridge();
+  global.JungleQuest = global.JungleQuest || {};
+  global.JungleQuest.telegram = new TelegramBridge();
+})(window);
