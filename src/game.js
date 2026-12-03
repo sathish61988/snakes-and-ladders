@@ -35,10 +35,12 @@
     pendingShieldResolve: null,
     toastTimer: null,
     confettiRaf: null,
+    fireflyRaf: null,
   };
 
   function cacheDom() {
     dom = {
+      jungleBgCanvas: document.getElementById('jungle-bg-canvas'),
       boardGrid: document.getElementById('board-grid'),
       boardOverlay: document.getElementById('board-overlay'),
       pawnsLayer: document.getElementById('pawns-layer'),
@@ -108,7 +110,74 @@
     }
   }
 
-  /* ---------------- Board & SVG Rendering ---------------- */
+  /* ---------------- Procedural Sunlit Jungle & Firefly Backdrop ---------------- */
+
+  function initJungleAtmosphere() {
+    var canvas = dom.jungleBgCanvas;
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    function resize() {
+      canvas.width = global.innerWidth;
+      canvas.height = global.innerHeight;
+    }
+    resize();
+    global.addEventListener('resize', resize);
+
+    var fireflies = [];
+    for (var i = 0; i < 24; i++) {
+      fireflies.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.5 + Math.random() * 2.5,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -0.15 - Math.random() * 0.3,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    function renderFrame(now) {
+      var w = canvas.width;
+      var h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle sunlit beams from top
+      var beam = ctx.createRadialGradient(w * 0.5, h * 0.05, 10, w * 0.5, h * 0.25, Math.max(w, h) * 0.65);
+      beam.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+      beam.addColorStop(0.5, 'rgba(134, 239, 172, 0.05)');
+      beam.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(0, 0, w, h);
+
+      // Drifting golden firefly particles
+      for (var k = 0; k < fireflies.length; k++) {
+        var f = fireflies[k];
+        f.x += f.vx + Math.sin(now * 0.001 + f.phase) * 0.2;
+        f.y += f.vy;
+        if (f.y < -12) f.y = h + 12;
+        if (f.x < -12) f.x = w + 12;
+        if (f.x > w + 12) f.x = -12;
+
+        var alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.003 + f.phase));
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(253, 224, 71, ' + (alpha * 0.28).toFixed(3) + ')';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(254, 249, 195, ' + alpha.toFixed(3) + ')';
+        ctx.fill();
+      }
+
+      state.fireflyRaf = requestAnimationFrame(renderFrame);
+    }
+
+    state.fireflyRaf = requestAnimationFrame(renderFrame);
+  }
+
+  /* ---------------- Board & 3D SVG Rendering ---------------- */
 
   function buildBoardGrid() {
     dom.boardGrid.innerHTML = '';
@@ -133,7 +202,7 @@
         if (tileNum === 1) {
           var startBadge = document.createElement('span');
           startBadge.className = 'tile-badge';
-          startBadge.textContent = '🚩';
+          startBadge.textContent = '⭐';
           cell.appendChild(startBadge);
         } else if (tileNum === 100) {
           var endBadge = document.createElement('span');
@@ -157,6 +226,35 @@
     return el;
   }
 
+  function buildSvgDefs() {
+    var defs = createSvgEl('defs');
+
+    // Bamboo rail gradient
+    var bambooGrad = createSvgEl('linearGradient', { id: 'bamboo-grad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+    bambooGrad.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fef08a' }));
+    bambooGrad.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': '#ca8a04' }));
+    bambooGrad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#713f12' }));
+    defs.appendChild(bambooGrad);
+
+    // Metallic gold binding gradient
+    var goldBind = createSvgEl('linearGradient', { id: 'gold-bind', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+    goldBind.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fef9c3' }));
+    goldBind.appendChild(createSvgEl('stop', { offset: '50%', 'stop-color': '#f59e0b' }));
+    goldBind.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': '#92400e' }));
+    defs.appendChild(goldBind);
+
+    // Radial gradients for 3D snake heads
+    SNAKES.forEach(function (snake, idx) {
+      var rad = createSvgEl('radialGradient', { id: 'snake-head-' + idx, cx: '35%', cy: '32%', r: '68%' });
+      rad.appendChild(createSvgEl('stop', { offset: '0%', 'stop-color': '#fef9c3', 'stop-opacity': '0.9' }));
+      rad.appendChild(createSvgEl('stop', { offset: '28%', 'stop-color': snake.color }));
+      rad.appendChild(createSvgEl('stop', { offset: '100%', 'stop-color': snake.stripe }));
+      defs.appendChild(rad);
+    });
+
+    return defs;
+  }
+
   function drawLadder(ladder) {
     var start = getTileCoords(ladder.from);
     var end = getTileCoords(ladder.to);
@@ -167,78 +265,130 @@
     var uy = dy / len;
     var px = -uy;
     var py = ux;
-    var halfW = 16;
+    var halfW = 17;
 
     var g = createSvgEl('g', {
       class: 'ladder-group',
       'data-ladder-from': ladder.from,
     });
 
+    // Soft cast shadow onto tiles
     g.appendChild(
       createSvgEl('line', {
-        x1: start.svgX + 4,
-        y1: start.svgY + 5,
-        x2: end.svgX + 4,
-        y2: end.svgY + 5,
-        stroke: 'rgba(0,0,0,0.22)',
-        'stroke-width': 38,
+        x1: start.svgX + 6,
+        y1: start.svgY + 8,
+        x2: end.svgX + 6,
+        y2: end.svgY + 8,
+        stroke: 'rgba(15, 23, 42, 0.28)',
+        'stroke-width': 42,
         'stroke-linecap': 'round',
       })
     );
 
-    var rungCount = Math.max(4, Math.floor(len / 42));
+    // Bamboo rungs + metallic gold bindings
+    var rungCount = Math.max(4, Math.floor(len / 40));
     for (var i = 1; i < rungCount; i++) {
       var t = i / rungCount;
       var cx = start.svgX + dx * t;
       var cy = start.svgY + dy * t;
+      var x1 = cx - px * halfW;
+      var y1 = cy - py * halfW;
+      var x2 = cx + px * halfW;
+      var y2 = cy + py * halfW;
+
+      // Rung shadow
       g.appendChild(
         createSvgEl('line', {
-          x1: cx - px * halfW,
-          y1: cy - py * halfW,
-          x2: cx + px * halfW,
-          y2: cy + py * halfW,
-          stroke: '#92400e',
+          x1: x1 + 2,
+          y1: y1 + 3,
+          x2: x2 + 2,
+          y2: y2 + 3,
+          stroke: 'rgba(0,0,0,0.25)',
+          'stroke-width': 9,
+          'stroke-linecap': 'round',
+        })
+      );
+
+      // Rung cylindrical base
+      g.appendChild(
+        createSvgEl('line', {
+          x1: x1,
+          y1: y1,
+          x2: x2,
+          y2: y2,
+          stroke: '#854d0e',
+          'stroke-width': 9,
+          'stroke-linecap': 'round',
+        })
+      );
+
+      // Rung specular highlight
+      g.appendChild(
+        createSvgEl('line', {
+          x1: x1,
+          y1: y1 - 1,
+          x2: x2,
+          y2: y2 - 1,
+          stroke: '#fde047',
+          'stroke-width': 3.5,
+          'stroke-linecap': 'round',
+        })
+      );
+
+      // Metallic gold joint bindings at each rail
+      [-1, 1].forEach(function (side) {
+        g.appendChild(
+          createSvgEl('circle', {
+            cx: cx + px * halfW * side,
+            cy: cy + py * halfW * side,
+            r: 5.2,
+            fill: 'url(#gold-bind)',
+            stroke: '#78350f',
+            'stroke-width': 1.5,
+          })
+        );
+      });
+    }
+
+    // Thick 3D cylindrical bamboo side rails
+    [-1, 1].forEach(function (side) {
+      var ox = px * halfW * side;
+      var oy = py * halfW * side;
+      // Outer dark wood rim
+      g.appendChild(
+        createSvgEl('line', {
+          x1: start.svgX + ox,
+          y1: start.svgY + oy,
+          x2: end.svgX + ox,
+          y2: end.svgY + oy,
+          stroke: '#713f12',
+          'stroke-width': 12,
+          'stroke-linecap': 'round',
+        })
+      );
+      // Bamboo body
+      g.appendChild(
+        createSvgEl('line', {
+          x1: start.svgX + ox,
+          y1: start.svgY + oy,
+          x2: end.svgX + ox,
+          y2: end.svgY + oy,
+          stroke: 'url(#bamboo-grad)',
           'stroke-width': 8,
           'stroke-linecap': 'round',
         })
       );
+      // Cylindrical top highlight
       g.appendChild(
         createSvgEl('line', {
-          x1: cx - px * halfW,
-          y1: cy - py * halfW,
-          x2: cx + px * halfW,
-          y2: cy + py * halfW,
-          stroke: '#fbbf24',
-          'stroke-width': 3,
+          x1: start.svgX + ox - 1.5,
+          y1: start.svgY + oy - 1.5,
+          x2: end.svgX + ox - 1.5,
+          y2: end.svgY + oy - 1.5,
+          stroke: '#fef9c3',
+          'stroke-width': 2.2,
           'stroke-linecap': 'round',
-          opacity: 0.75,
-        })
-      );
-    }
-
-    [-1, 1].forEach(function (side) {
-      var ox = px * halfW * side;
-      var oy = py * halfW * side;
-      g.appendChild(
-        createSvgEl('line', {
-          x1: start.svgX + ox,
-          y1: start.svgY + oy,
-          x2: end.svgX + ox,
-          y2: end.svgY + oy,
-          stroke: '#78350f',
-          'stroke-width': 10,
-          'stroke-linecap': 'round',
-        })
-      );
-      g.appendChild(
-        createSvgEl('line', {
-          x1: start.svgX + ox,
-          y1: start.svgY + oy,
-          x2: end.svgX + ox,
-          y2: end.svgY + oy,
-          stroke: '#f59e0b',
-          'stroke-width': 4,
-          'stroke-linecap': 'round',
+          opacity: 0.85,
         })
       );
     });
@@ -268,52 +418,69 @@
       style: 'animation-delay: ' + idx * 0.45 + 's',
     });
 
+    // Soft ambient drop shadow beneath body
     g.appendChild(
       createSvgEl('path', {
         d: pathD,
         fill: 'none',
-        stroke: 'rgba(0,0,0,0.24)',
-        'stroke-width': 24,
+        stroke: 'rgba(15, 23, 42, 0.3)',
+        'stroke-width': 27,
         'stroke-linecap': 'round',
-        transform: 'translate(4, 5)',
+        transform: 'translate(5, 7)',
       })
     );
 
+    // Dark shaded underside rim
     g.appendChild(
       createSvgEl('path', {
         d: pathD,
         fill: 'none',
         stroke: snake.stripe,
-        'stroke-width': 22,
+        'stroke-width': 24,
         'stroke-linecap': 'round',
       })
     );
 
+    // Plump vibrant mid-body
     g.appendChild(
       createSvgEl('path', {
         d: pathD,
         fill: 'none',
         stroke: snake.color,
-        'stroke-width': 15,
+        'stroke-width': 17,
         'stroke-linecap': 'round',
       })
     );
 
+    // Scale pattern spots
     g.appendChild(
       createSvgEl('path', {
         d: pathD,
         fill: 'none',
         stroke: '#fef9c3',
-        'stroke-width': 7,
-        'stroke-dasharray': '4 18',
+        'stroke-width': 8,
+        'stroke-dasharray': '3 17',
         'stroke-linecap': 'round',
-        opacity: 0.82,
+        opacity: 0.72,
       })
     );
 
+    // 3D Dorsal specular highlight
+    g.appendChild(
+      createSvgEl('path', {
+        d: pathD,
+        fill: 'none',
+        stroke: 'rgba(255, 255, 255, 0.42)',
+        'stroke-width': 4,
+        'stroke-linecap': 'round',
+        transform: 'translate(-2, -2)',
+      })
+    );
+
+    // Forked crimson tongue
     var angle = Math.atan2(dy, dx);
-    var tx = head.svgX - Math.cos(angle) * 20;
-    var ty = head.svgY - Math.sin(angle) * 20;
+    var tx = head.svgX - Math.cos(angle) * 24;
+    var ty = head.svgY - Math.sin(angle) * 24;
     g.appendChild(
       createSvgEl('line', {
         x1: head.svgX,
@@ -326,22 +493,34 @@
       })
     );
 
+    // Raised 3D Head Shadow
+    g.appendChild(
+      createSvgEl('circle', {
+        cx: head.svgX + 3,
+        cy: head.svgY + 4,
+        r: 19,
+        fill: 'rgba(15, 23, 42, 0.32)',
+      })
+    );
+
+    // Raised 3D Snake Head
     g.appendChild(
       createSvgEl('circle', {
         cx: head.svgX,
         cy: head.svgY,
-        r: 17,
-        fill: snake.color,
+        r: 19,
+        fill: 'url(#snake-head-' + idx + ')',
         stroke: snake.stripe,
-        'stroke-width': 3.5,
+        'stroke-width': 3.2,
       })
     );
 
-    [-6, 6].forEach(function (offset) {
+    // Glowing golden eyes with vertical slit pupils
+    [-6.5, 6.5].forEach(function (offset) {
       var ex = head.svgX + px * offset;
       var ey = head.svgY + py * offset;
-      g.appendChild(createSvgEl('circle', { cx: ex, cy: ey, r: 4.5, fill: '#fff' }));
-      g.appendChild(createSvgEl('circle', { cx: ex, cy: ey, r: 2.2, fill: '#111827' }));
+      g.appendChild(createSvgEl('circle', { cx: ex, cy: ey, r: 5, fill: '#fef08a', stroke: '#78350f', 'stroke-width': 1 }));
+      g.appendChild(createSvgEl('ellipse', { cx: ex, cy: ey, rx: 1.8, ry: 3.6, fill: '#111827' }));
     });
 
     return g;
@@ -349,6 +528,7 @@
 
   function renderBoardOverlay() {
     dom.boardOverlay.innerHTML = '';
+    dom.boardOverlay.appendChild(buildSvgDefs());
     LADDERS.forEach(function (l) {
       dom.boardOverlay.appendChild(drawLadder(l));
     });
@@ -357,13 +537,16 @@
     });
   }
 
-  /* ---------------- Pawns & Player Strip ---------------- */
+  /* ---------------- 3D Pawns & Player Strip ---------------- */
 
   function renderPlayersStrip() {
     dom.playersStrip.innerHTML = '';
     state.players.forEach(function (p, idx) {
       var chip = document.createElement('div');
       chip.className = 'player-chip' + (idx === state.currentPlayerIndex && !state.gameOver ? ' active' : '');
+
+      var topRow = document.createElement('div');
+      topRow.className = 'chip-top';
 
       var dot = document.createElement('span');
       dot.className = 'chip-pawn-dot';
@@ -378,12 +561,22 @@
 
       var tile = document.createElement('span');
       tile.className = 'chip-tile';
-      tile.textContent = 'Tile ' + p.pos;
+      tile.textContent = 'Tile ' + p.pos + '/100';
 
       info.appendChild(name);
       info.appendChild(tile);
-      chip.appendChild(dot);
-      chip.appendChild(info);
+      topRow.appendChild(dot);
+      topRow.appendChild(info);
+
+      var track = document.createElement('div');
+      track.className = 'chip-progress-track';
+      var fill = document.createElement('div');
+      fill.className = 'chip-progress-fill';
+      fill.style.width = Math.max(4, p.pos) + '%';
+      track.appendChild(fill);
+
+      chip.appendChild(topRow);
+      chip.appendChild(track);
       dom.playersStrip.appendChild(chip);
     });
   }
@@ -397,10 +590,10 @@
 
     var offsets = [
       [0, 0],
-      [-2.1, -1.8],
-      [2.1, -1.8],
-      [-2.1, 2.0],
-      [2.1, 2.0],
+      [-2.2, -1.6],
+      [2.2, -1.6],
+      [-2.2, 1.8],
+      [2.2, 1.8],
     ];
 
     state.players.forEach(function (p, idx) {
@@ -409,11 +602,26 @@
         pawnEl = document.createElement('div');
         pawnEl.id = 'pawn-' + p.id;
         pawnEl.className = 'pawn';
-        pawnEl.style.background = p.gradient;
+
+        var fig = document.createElement('div');
+        fig.className = 'pawn-figure';
+
+        var head = document.createElement('div');
+        head.className = 'pawn-head';
+        head.style.background = p.gradient;
+
+        var body = document.createElement('div');
+        body.className = 'pawn-body';
+        body.style.background = p.gradient;
+
         var lbl = document.createElement('span');
         lbl.className = 'pawn-label';
         lbl.textContent = p.short;
-        pawnEl.appendChild(lbl);
+
+        body.appendChild(lbl);
+        fig.appendChild(head);
+        fig.appendChild(body);
+        pawnEl.appendChild(fig);
         dom.pawnsLayer.appendChild(pawnEl);
       }
 
@@ -427,6 +635,16 @@
       pawnEl.style.top = coords.yPercent + oy + '%';
       pawnEl.classList.toggle('active-pawn', idx === state.currentPlayerIndex && !state.gameOver);
     });
+  }
+
+  function triggerPawnHop(playerId) {
+    var pawnEl = document.getElementById('pawn-' + playerId);
+    if (!pawnEl) return;
+    var fig = pawnEl.querySelector('.pawn-figure');
+    if (!fig) return;
+    fig.classList.remove('is-hopping');
+    void fig.offsetWidth;
+    fig.classList.add('is-hopping');
   }
 
   function updateControlsUI() {
@@ -515,11 +733,11 @@
     audio.playDiceRoll();
     telegram.haptic('medium');
     dom.diceCube.classList.add('rolling');
-    return sleep(520).then(function () {
+    return sleep(540).then(function () {
       var roll = Math.floor(Math.random() * 6) + 1;
       dom.diceCube.classList.remove('rolling');
       dom.diceCube.dataset.face = String(roll);
-      return sleep(220).then(function () {
+      return sleep(260).then(function () {
         return roll;
       });
     });
@@ -568,8 +786,9 @@
       audio.playStepHop(step);
       pulseTile(player.pos);
       renderPawns();
+      triggerPawnHop(player.id);
       renderPlayersStrip();
-      await sleep(210);
+      await sleep(220);
     }
 
     var ladder = LADDER_MAP[player.pos];
@@ -831,6 +1050,7 @@
 
   function init() {
     cacheDom();
+    initJungleAtmosphere();
     initTelegramProfile();
     updateMuteUI();
     buildBoardGrid();

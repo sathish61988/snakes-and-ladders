@@ -1,22 +1,18 @@
 :root {
-  --jungle-deep: #072618;
-  --jungle-mid: #0e4429;
-  --jungle-bright: #166534;
-  --jungle-emerald: #22c55e;
+  --jungle-deep: #0b3b24;
+  --jungle-mid: #15803d;
+  --jungle-bright: #22c55e;
+  --jungle-sun: #4ade80;
   --royal-gold: #fbbf24;
+  --royal-gold-light: #fef08a;
   --royal-gold-dark: #d97706;
-  --wood-dark: #451a03;
+  --wood-dark: #3b1704;
   --wood-mid: #78350f;
   --wood-light: #b45309;
   --wood-rim: #92400e;
-  --tile-cream: #fef3c7;
-  --tile-sage: #d1fae5;
-  --tile-amber: #fde68a;
-  --tile-mint: #a7f3d0;
   --text-light: #fefce8;
   --text-wood: #451a03;
-  --danger: #ef4444;
-  --shadow-lg: 0 14px 35px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 40px rgba(8, 28, 16, 0.55);
   --font-display: 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif;
   --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
 }
@@ -37,7 +33,9 @@ body {
   overflow: hidden;
   font-family: var(--font-body);
   color: var(--text-light);
-  background: radial-gradient(circle at 50% 18%, #4ade80 0%, #22c55e 28%, #15803d 68%, #14532d 100%);
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(254, 240, 138, 0.32) 0%, transparent 48%),
+    radial-gradient(circle at 50% 28%, #4ade80 0%, #22c55e 28%, #15803d 68%, #0d3b26 100%);
   user-select: none;
   touch-action: manipulation;
 }
@@ -46,7 +44,17 @@ body {
   display: none !important;
 }
 
-/* Ambient Jungle Leaves */
+/* Procedural Sunlit Jungle & Firefly Canvas */
+.jungle-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Layered Corner Palm / Fern Silhouettes */
 .jungle-backdrop {
   position: fixed;
   inset: 0;
@@ -57,19 +65,19 @@ body {
 
 .leaf {
   position: absolute;
-  width: 220px;
-  height: 220px;
-  border-radius: 0 80% 0 80%;
-  background: radial-gradient(circle at 30% 30%, rgba(74, 222, 128, 0.16), rgba(20, 83, 45, 0.04));
-  filter: blur(1px);
+  width: 240px;
+  height: 240px;
+  border-radius: 0 85% 0 85%;
+  background: radial-gradient(circle at 28% 28%, rgba(134, 239, 172, 0.24), rgba(20, 83, 45, 0.08));
+  box-shadow: inset 0 0 24px rgba(254, 240, 138, 0.12);
 }
 
-.leaf-tl { top: -80px; left: -80px; transform: rotate(18deg); }
-.leaf-tr { top: -80px; right: -80px; transform: rotate(108deg); }
-.leaf-bl { bottom: -90px; left: -90px; transform: rotate(-68deg); }
-.leaf-br { bottom: -90px; right: -90px; transform: rotate(198deg); }
+.leaf-tl { top: -85px; left: -85px; transform: rotate(18deg); }
+.leaf-tr { top: -85px; right: -85px; transform: rotate(108deg); }
+.leaf-bl { bottom: -95px; left: -95px; transform: rotate(-68deg); }
+.leaf-br { bottom: -95px; right: -95px; transform: rotate(198deg); }
 
-/* Confetti Canvas */
+/* Confetti Overlay */
 .confetti-canvas {
   position: fixed;
   inset: 0;
@@ -110,8 +118,8 @@ body {
 }
 
 .brand-crown {
-  font-size: 1.5rem;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+  font-size: 1.55rem;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
 }
 
 .brand-titles {
@@ -123,18 +131,18 @@ body {
 .game-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: var(--royal-gold);
-  text-shadow: 0 2px 0 rgba(69, 26, 3, 0.85);
+  color: var(--royal-gold-light);
+  text-shadow: 0 2px 0 #78350f, 0 4px 10px rgba(0, 0, 0, 0.35);
   letter-spacing: 0.2px;
 }
 
 .game-subtitle {
   font-size: 0.7rem;
-  font-weight: 700;
-  color: #bbf7d0;
-  opacity: 0.9;
+  font-weight: 800;
+  color: #ecfdf5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .hud-actions {
@@ -147,11 +155,12 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(5, 30, 18, 0.65);
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.9), rgba(5, 46, 22, 0.92));
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
   border-radius: 999px;
-  padding: 3px 9px 3px 4px;
-  max-width: 135px;
+  padding: 3px 10px 3px 4px;
+  max-width: 138px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .tg-avatar,
@@ -167,10 +176,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #fbbf24, #d97706);
+  background: linear-gradient(135deg, #fde047, #d97706);
   color: #451a03;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6);
 }
 
 .tg-username {
@@ -183,19 +193,19 @@ body {
 }
 
 .icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
-  background: linear-gradient(180deg, #92400e 0%, #5c280a 100%);
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  border: 1.5px solid #fbbf24;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 65%, #5c280a 100%);
   color: #fef3c7;
   font-size: 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 3px 0 #3b1704;
-  transition: transform 0.1s ease;
+  box-shadow: 0 3px 0 #3b1704, inset 0 1px 1px rgba(254, 243, 199, 0.45);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .icon-btn:active {
@@ -203,7 +213,7 @@ body {
   box-shadow: 0 1px 0 #3b1704;
 }
 
-/* Players Turn Strip */
+/* Glossy 3D Gold-Trimmed Player Cards */
 .players-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
@@ -212,22 +222,37 @@ body {
 }
 
 .player-chip {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 12px;
-  background: rgba(7, 38, 24, 0.75);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 8px 6px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.88) 0%, rgba(7, 38, 24, 0.94) 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   min-width: 0;
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .player-chip.active {
-  background: linear-gradient(180deg, rgba(251, 191, 36, 0.24), rgba(217, 119, 6, 0.18));
-  border-color: var(--royal-gold);
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.32);
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.92) 0%, rgba(120, 53, 15, 0.96) 100%);
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45), 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.38);
   transform: translateY(-1px);
+  animation: chipActivePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes chipActivePulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45), 0 6px 14px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.22), 0 6px 16px rgba(251, 191, 36, 0.35); }
+}
+
+.chip-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .chip-pawn-dot {
@@ -235,7 +260,8 @@ body {
   height: 16px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.4), inset 2px 2px 3px rgba(255, 255, 255, 0.65), 0 1px 3px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.45), inset 2px 2px 3px rgba(255, 255, 255, 0.7), 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .chip-info {
@@ -246,7 +272,7 @@ body {
 }
 
 .chip-name {
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #fefce8;
   white-space: nowrap;
@@ -255,44 +281,69 @@ body {
 }
 
 .chip-tile {
-  font-size: 0.65rem;
-  font-weight: 700;
+  font-size: 0.64rem;
+  font-weight: 800;
   color: #fde68a;
 }
 
-/* Board Stage & Wooden Frame */
+.chip-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.chip-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #fde047);
+  transition: width 0.3s ease;
+}
+
+/* 3D Sculpted Wooden Board & Perspective Depth */
 .board-stage {
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  perspective: 950px;
 }
 
 .wood-frame {
-  width: min(100%, 470px, calc(100dvh - 210px));
+  width: min(100%, 468px, calc(100dvh - 216px));
   aspect-ratio: 1 / 1;
-  padding: 9px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #d97706 0%, #b45309 48%, #78350f 100%);
+  padding: 11px;
+  border-radius: 22px;
+  transform: rotateX(5.5deg);
+  transform-style: preserve-3d;
+  background:
+    linear-gradient(145deg, #d97706 0%, #92400e 35%, #5c280a 72%, #451a03 100%);
+  border: 2.5px solid #fde047;
   box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.35),
-    inset 0 2px 3px rgba(254, 243, 199, 0.55),
-    inset 0 -3px 6px rgba(69, 26, 3, 0.45);
-  border: 2px solid #fbbf24;
+    0 20px 42px rgba(5, 28, 16, 0.55),
+    0 8px 0 #3b1704,
+    0 11px 0 #291002,
+    inset 0 2px 3px rgba(254, 249, 195, 0.65),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.55);
 }
 
 .wood-inner {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   background: #fef3c7;
-  box-shadow: inset 0 0 8px rgba(69, 26, 3, 0.55);
+  border: 2px solid #78350f;
+  box-shadow:
+    inset 0 3px 10px rgba(69, 26, 3, 0.55),
+    0 1px 0 rgba(254, 240, 138, 0.45);
 }
 
-/* 10x10 Grid */
+/* Procedural Beveled 10x10 Tiles */
 .board-grid {
   position: absolute;
   inset: 0;
@@ -307,34 +358,42 @@ body {
   align-items: flex-start;
   justify-content: flex-start;
   padding: 2px 3px;
-  border: 0.5px solid rgba(120, 53, 15, 0.22);
+  border: 0.5px solid rgba(120, 53, 15, 0.25);
+  box-shadow:
+    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.72),
+    inset -1.5px -1.5px 0 rgba(120, 53, 15, 0.2);
   font-family: var(--font-display);
-  font-size: clamp(0.55rem, 2.2vw, 0.78rem);
+  font-size: clamp(0.56rem, 2.2vw, 0.78rem);
   font-weight: 700;
   color: #451a03;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-.board-tile.tone-0 { background: linear-gradient(135deg, #fef9c3, #fde047); }
-.board-tile.tone-1 { background: linear-gradient(135deg, #ecfccb, #a3e635); }
-.board-tile.tone-2 { background: linear-gradient(135deg, #fffbeb, #fde68a); }
-.board-tile.tone-3 { background: linear-gradient(135deg, #d1fae5, #6ee7b7); }
+/* Warm Ivory, Emerald-Jade, and Golden-Sand Beveled Tiles */
+.board-tile.tone-0 { background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%); }
+.board-tile.tone-1 { background: linear-gradient(145deg, #d1fae5 0%, #6ee7b7 100%); }
+.board-tile.tone-2 { background: linear-gradient(145deg, #fef08a 0%, #fcd34d 100%); }
+.board-tile.tone-3 { background: linear-gradient(145deg, #ecfccb 0%, #a3e635 100%); }
 
 .board-tile.tile-start {
-  background: linear-gradient(135deg, #bbf7d0, #4ade80);
+  background: linear-gradient(145deg, #bbf7d0 0%, #22c55e 100%);
   color: #052e16;
+  box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.8), inset 0 0 10px rgba(254, 240, 138, 0.6);
 }
 
 .board-tile.tile-finish {
-  background: linear-gradient(135deg, #fde047, #f59e0b);
+  background: linear-gradient(145deg, #fef08a 0%, #f59e0b 100%);
   color: #451a03;
+  box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 0 14px rgba(251, 191, 36, 0.9);
 }
 
 .tile-badge {
   position: absolute;
   bottom: 2px;
   right: 2px;
-  font-size: clamp(0.55rem, 2.1vw, 0.8rem);
+  font-size: clamp(0.6rem, 2.2vw, 0.85rem);
   line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 .board-tile.tile-highlight {
@@ -343,11 +402,11 @@ body {
 
 @keyframes tilePulse {
   0% { filter: brightness(1); }
-  50% { filter: brightness(1.25); box-shadow: inset 0 0 10px #fbbf24; }
+  50% { filter: brightness(1.22); box-shadow: inset 0 0 12px #fbbf24; }
   100% { filter: brightness(1); }
 }
 
-/* SVG Overlay for Ladders & Snakes */
+/* SVG Overlay for 3D Shaded Ladders & Snakes */
 .board-overlay {
   position: absolute;
   inset: 0;
@@ -369,10 +428,10 @@ body {
 }
 
 .ladder-group.climbing {
-  filter: drop-shadow(0 0 8px #fbbf24);
+  filter: drop-shadow(0 0 10px #fde047);
 }
 
-/* Glossy 3D Pawns Layer */
+/* 3D Glossy Sculpted Royal Pawns & Hop Physics */
 .pawns-layer {
   position: absolute;
   inset: 0;
@@ -382,31 +441,103 @@ body {
 
 .pawn {
   position: absolute;
-  width: 7.2%;
-  height: 7.2%;
-  transform: translate(-50%, -50%);
+  width: 7.4%;
+  height: 9.2%;
+  transform: translate(-50%, -68%);
+  transition: left 0.2s cubic-bezier(0.34, 1.45, 0.64, 1), top 0.2s cubic-bezier(0.34, 1.45, 0.64, 1);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* Grounded Contact Shadow */
+.pawn::before {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 82%;
+  height: 30%;
+  transform: translateX(-50%);
   border-radius: 50%;
-  transition: left 0.19s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.19s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 72%);
+  z-index: 0;
+}
+
+.pawn-figure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transform-origin: bottom center;
+  z-index: 1;
+}
+
+/* Spherical Crown Top */
+.pawn-head {
+  position: relative;
+  width: 58%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  margin-bottom: -16%;
+  z-index: 2;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset -3px -3px 5px rgba(0, 0, 0, 0.42),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.75),
+    0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+.pawn-head::after {
+  content: "";
+  position: absolute;
+  top: 15%;
+  left: 18%;
+  width: 34%;
+  height: 24%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  transform: rotate(-28deg);
+}
+
+/* Tapered Glossy Body & Broad Beveled Base */
+.pawn-body {
+  position: relative;
+  width: 82%;
+  height: 58%;
+  border-radius: 42% 42% 28% 28% / 65% 65% 24% 24%;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset -4px -3px 6px rgba(0, 0, 0, 0.45),
+    inset 3px 2px 4px rgba(255, 255, 255, 0.55),
+    0 3px 0 rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 5px 8px rgba(0, 0, 0, 0.45),
-    inset -3px -4px 6px rgba(0, 0, 0, 0.38),
-    inset 3px 3px 5px rgba(255, 255, 255, 0.72);
-  border: 1.5px solid rgba(255, 255, 255, 0.78);
 }
 
-.pawn::after {
-  content: "";
-  position: absolute;
-  top: 14%;
-  left: 20%;
-  width: 32%;
-  height: 22%;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.72);
-  transform: rotate(-28deg);
+.pawn-label {
+  font-family: var(--font-display);
+  font-size: clamp(0.42rem, 1.45vw, 0.58rem);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  z-index: 3;
+}
+
+/* Parabolic Hop Arc + Squash & Stretch */
+.pawn-figure.is-hopping {
+  animation: pawnHopArc 0.21s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@keyframes pawnHopArc {
+  0% { transform: translateY(0) scale(1.1, 0.88); }
+  45% { transform: translateY(-16px) scale(0.92, 1.12); }
+  85% { transform: translateY(0) scale(1.12, 0.86); }
+  100% { transform: translateY(0) scale(1, 1); }
 }
 
 .pawn.is-sliding {
@@ -419,20 +550,14 @@ body {
 
 .pawn.active-pawn {
   z-index: 6;
-  animation: pawnActiveRing 1.3s ease-in-out infinite;
 }
 
-@keyframes pawnActiveRing {
-  0%, 100% { box-shadow: 0 5px 8px rgba(0,0,0,0.45), 0 0 0 2px rgba(251, 191, 36, 0.9), inset -3px -4px 6px rgba(0,0,0,0.38), inset 3px 3px 5px rgba(255,255,255,0.72); }
-  50% { box-shadow: 0 5px 10px rgba(0,0,0,0.5), 0 0 0 5px rgba(251, 191, 36, 0.45), inset -3px -4px 6px rgba(0,0,0,0.38), inset 3px 3px 5px rgba(255,255,255,0.72); }
-}
-
-.pawn-label {
-  font-size: clamp(0.48rem, 1.7vw, 0.65rem);
-  font-weight: 800;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
-  z-index: 1;
+.pawn.active-pawn .pawn-body {
+  box-shadow:
+    0 0 0 2.5px #fde047,
+    inset -4px -3px 6px rgba(0, 0, 0, 0.45),
+    inset 3px 2px 4px rgba(255, 255, 255, 0.55),
+    0 3px 6px rgba(251, 191, 36, 0.6);
 }
 
 /* Controls Dock */
@@ -449,8 +574,8 @@ body {
 }
 
 .status-banner {
-  background: rgba(5, 30, 18, 0.78);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.92), rgba(5, 46, 22, 0.95));
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
   border-radius: 999px;
   padding: 4px 14px;
   font-size: 0.78rem;
@@ -461,24 +586,25 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 
 .dock-main {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(180deg, rgba(120, 53, 15, 0.92) 0%, rgba(69, 26, 3, 0.96) 100%);
-  border: 2px solid #d97706;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 55%, #451a03 100%);
+  border: 2px solid #fbbf24;
   border-radius: 18px;
   padding: 8px 10px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 1px 1px rgba(254, 243, 199, 0.45);
 }
 
-/* 3D CSS Dice */
+/* True 3D Tumbling Cube Dice */
 .dice-pedestal {
-  width: 52px;
-  height: 52px;
-  perspective: 300px;
+  width: 56px;
+  height: 56px;
+  perspective: 340px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -486,62 +612,69 @@ body {
 }
 
 .dice-cube {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  transform: rotateX(-12deg) rotateY(15deg);
+  transition: transform 0.62s cubic-bezier(0.22, 1.28, 0.36, 1);
+  transform: rotateX(-16deg) rotateY(20deg);
 }
 
 .dice-cube.rolling {
-  animation: diceTumble 0.45s linear infinite;
+  animation: diceTumble3D 0.42s linear infinite;
 }
 
-@keyframes diceTumble {
-  0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
-  50% { transform: rotateX(180deg) rotateY(220deg) rotateZ(90deg); }
-  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
+@keyframes diceTumble3D {
+  0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.06); }
+  50% { transform: rotateX(210deg) rotateY(260deg) rotateZ(140deg) scale(1.12); }
+  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(360deg) scale(1.06); }
 }
 
-.dice-cube[data-face="1"] { transform: rotateX(0deg) rotateY(0deg); }
-.dice-cube[data-face="2"] { transform: rotateX(-90deg) rotateY(0deg); }
-.dice-cube[data-face="3"] { transform: rotateX(0deg) rotateY(-90deg); }
-.dice-cube[data-face="4"] { transform: rotateX(0deg) rotateY(90deg); }
-.dice-cube[data-face="5"] { transform: rotateX(90deg) rotateY(0deg); }
-.dice-cube[data-face="6"] { transform: rotateX(180deg) rotateY(0deg); }
+.dice-cube[data-face="1"] { transform: rotateX(-12deg) rotateY(14deg); }
+.dice-cube[data-face="2"] { transform: rotateX(-102deg) rotateY(12deg); }
+.dice-cube[data-face="3"] { transform: rotateX(-12deg) rotateY(-76deg); }
+.dice-cube[data-face="4"] { transform: rotateX(-12deg) rotateY(104deg); }
+.dice-cube[data-face="5"] { transform: rotateX(78deg) rotateY(12deg); }
+.dice-cube[data-face="6"] { transform: rotateX(168deg) rotateY(14deg); }
 
 .dice-face {
   position: absolute;
-  width: 42px;
-  height: 42px;
-  background: linear-gradient(145deg, #ffffff 0%, #fef3c7 100%);
-  border: 1.5px solid #d97706;
-  border-radius: 9px;
+  width: 46px;
+  height: 46px;
+  background: linear-gradient(145deg, #ffffff 0%, #fef9c3 65%, #fde68a 100%);
+  border: 2px solid #d97706;
+  border-radius: 10px;
   display: grid;
   padding: 6px;
-  box-shadow: inset 0 0 6px rgba(180, 83, 9, 0.22);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 5px rgba(180, 83, 9, 0.3);
+  backface-visibility: hidden;
 }
 
-.face-1 { transform: translateZ(21px); place-items: center; }
-.face-2 { transform: rotateX(90deg) translateZ(21px); grid-template-columns: repeat(2, 1fr); align-items: center; justify-items: center; }
-.face-3 { transform: rotateY(90deg) translateZ(21px); grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; }
-.face-4 { transform: rotateY(-90deg) translateZ(21px); grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); place-items: center; }
-.face-5 { transform: rotateX(-90deg) translateZ(21px); grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
-.face-6 { transform: rotateY(180deg) translateZ(21px); grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
+.face-1 { transform: translateZ(23px); place-items: center; }
+.face-2 { transform: rotateX(90deg) translateZ(23px); grid-template-columns: repeat(2, 1fr); align-items: center; justify-items: center; }
+.face-3 { transform: rotateY(90deg) translateZ(23px); grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; }
+.face-4 { transform: rotateY(-90deg) translateZ(23px); grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); place-items: center; }
+.face-5 { transform: rotateX(-90deg) translateZ(23px); grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
+.face-6 { transform: rotateY(180deg) translateZ(23px); grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
 
 .pip {
-  width: 7px;
-  height: 7px;
+  width: 7.5px;
+  height: 7.5px;
   border-radius: 50%;
-  background: #451a03;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
+  background: radial-gradient(circle at 35% 35%, #1e293b, #0f172a 75%);
+  box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .face-1 .pip {
-  width: 11px;
-  height: 11px;
-  background: #dc2626;
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle at 35% 35%, #f87171, #dc2626 75%);
+}
+
+.face-6 .pip {
+  background: radial-gradient(circle at 35% 35%, #f87171, #dc2626 75%);
 }
 
 .face-5 .pip:nth-child(1) { grid-area: 1 / 1; }
@@ -550,7 +683,7 @@ body {
 .face-5 .pip:nth-child(4) { grid-area: 3 / 1; }
 .face-5 .pip:nth-child(5) { grid-area: 3 / 3; }
 
-/* Dock Buttons */
+/* Tactile 3D Emerald & Gold ROLL DICE Button */
 .dock-buttons {
   flex: 1;
   display: flex;
@@ -560,16 +693,20 @@ body {
 }
 
 .btn-primary {
-  border: none;
-  border-radius: 12px;
+  position: relative;
+  border: 2px solid #fde047;
+  border-radius: 14px;
   padding: 9px 14px;
-  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 28%, #15803d 100%);
   color: #ffffff;
   font-family: var(--font-display);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 0 #052e16, inset 0 1px 1px rgba(255, 255, 255, 0.4);
-  transition: transform 0.1s ease, filter 0.15s ease;
+  box-shadow:
+    0 5px 0 #052e16,
+    0 8px 16px rgba(0, 0, 0, 0.35),
+    inset 0 2px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -577,32 +714,33 @@ body {
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #052e16;
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #052e16, inset 0 2px 1px rgba(255, 255, 255, 0.35);
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
   cursor: not-allowed;
   filter: grayscale(0.25);
 }
 
 .btn-roll-text {
-  font-size: 1rem;
-  letter-spacing: 0.5px;
+  font-size: 1.05rem;
+  letter-spacing: 0.6px;
+  text-shadow: 0 2px 0 rgba(5, 46, 22, 0.7);
 }
 
 .btn-roll-sub {
   font-size: 0.68rem;
-  font-weight: 600;
-  opacity: 0.92;
+  font-weight: 700;
+  color: #fef9c3;
 }
 
 .btn-gold {
-  border: none;
-  border-radius: 10px;
+  border: 1.5px solid #fef08a;
+  border-radius: 11px;
   padding: 6px 10px;
-  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  background: linear-gradient(180deg, #fef08a 0%, #fbbf24 45%, #d97706 100%);
   color: #451a03;
   font-family: var(--font-display);
   font-size: 0.82rem;
@@ -612,12 +750,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: 0 3px 0 #92400e;
+  box-shadow: 0 3px 0 #78350f, inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .btn-gold:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #92400e;
+  box-shadow: 0 1px 0 #78350f;
 }
 
 .ad-pill {
@@ -630,10 +768,10 @@ body {
 }
 
 .btn-wood-sm {
-  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  border: 1.5px solid #fbbf24;
   border-radius: 12px;
   padding: 8px 10px;
-  background: linear-gradient(180deg, #92400e 0%, #5c280a 100%);
+  background: linear-gradient(180deg, #b45309 0%, #78350f 70%, #5c280a 100%);
   color: #fef3c7;
   font-family: var(--font-display);
   font-size: 0.72rem;
@@ -643,7 +781,7 @@ body {
   align-items: center;
   gap: 2px;
   cursor: pointer;
-  box-shadow: 0 3px 0 #3b1704;
+  box-shadow: 0 3px 0 #3b1704, inset 0 1px 0 rgba(254, 243, 199, 0.45);
   flex-shrink: 0;
 }
 
@@ -658,7 +796,7 @@ body {
   inset: 0;
   z-index: 60;
   pointer-events: auto;
-  background: rgba(5, 46, 22, 0.65);
+  background: rgba(5, 46, 22, 0.66);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -675,7 +813,7 @@ body {
   padding: 20px 18px;
   background: linear-gradient(180deg, #166534 0%, #14532d 100%);
   border: 2.5px solid var(--royal-gold);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   text-align: center;
   animation: modalPop 0.22s ease-out;
 }
@@ -695,7 +833,7 @@ body {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.5rem;
-  color: var(--royal-gold);
+  color: var(--royal-gold-light);
   text-shadow: 0 2px 0 rgba(69, 26, 3, 0.85);
 }
 
@@ -729,25 +867,27 @@ body {
 .mode-grid-3 { grid-template-columns: repeat(3, 1fr); }
 
 .mode-btn {
-  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  border: 1.5px solid rgba(253, 224, 71, 0.6);
   border-radius: 14px;
   padding: 10px 8px;
-  background: linear-gradient(180deg, rgba(146, 64, 14, 0.65) 0%, rgba(69, 26, 3, 0.85) 100%);
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
   color: #fefce8;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
   cursor: pointer;
+  box-shadow: 0 3px 0 #451a03, inset 0 1px 0 rgba(254, 243, 199, 0.35);
   transition: transform 0.12s ease, border-color 0.15s ease;
 }
 
 .mode-btn:hover {
-  border-color: var(--royal-gold);
+  border-color: #fde047;
 }
 
 .mode-btn:active {
-  transform: scale(0.97);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #451a03;
 }
 
 .mode-icon { font-size: 1.35rem; }
@@ -766,7 +906,7 @@ body {
   border: 1.5px solid var(--royal-gold);
   border-radius: 12px;
   padding: 10px 14px;
-  background: rgba(251, 191, 36, 0.14);
+  background: rgba(251, 191, 36, 0.18);
   color: #fef08a;
   font-family: var(--font-display);
   font-size: 0.9rem;
@@ -775,10 +915,10 @@ body {
 }
 
 .btn-wood-outline {
-  border: 1.5px solid rgba(254, 243, 199, 0.35);
+  border: 1.5px solid rgba(254, 243, 199, 0.45);
   border-radius: 12px;
   padding: 10px 14px;
-  background: rgba(69, 26, 3, 0.55);
+  background: rgba(69, 26, 3, 0.65);
   color: #fef3c7;
   font-family: var(--font-display);
   font-size: 0.9rem;
@@ -826,8 +966,8 @@ body {
   margin-top: 12px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(5, 30, 18, 0.65);
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  background: rgba(5, 30, 18, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.4);
   font-size: 0.82rem;
   color: #fde68a;
   display: flex;
@@ -840,7 +980,7 @@ body {
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100;
+  z-index: 120;
   background: #451a03;
   color: #fef3c7;
   border: 1.5px solid var(--royal-gold);
