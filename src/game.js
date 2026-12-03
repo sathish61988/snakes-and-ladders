@@ -60,6 +60,7 @@
     matchElapsedSec: 0,
     matchTimerRunning: false,
     isGamePaused: false,
+    hasMadeFirstMove: false,
     tier: (function () {
       try {
         return Math.max(1, parseInt(localStorage.getItem('snakesLadders_tier_v1') || '1', 10) || 1);
@@ -1205,6 +1206,7 @@
     state.isDiceRolling = false;
     state.gameOver = false;
     state.isGamePaused = false;
+    state.hasMadeFirstMove = false;
     state.matchActive = true;
     document.getElementById('pauseModal')?.classList.add('hidden');
     document.getElementById('btnPauseGame')?.classList.remove('hidden');
@@ -1253,6 +1255,7 @@
     state.isDiceRolling = false;
     state.gameOver = false;
     state.isGamePaused = false;
+    state.hasMadeFirstMove = false;
     state.matchActive = true;
     document.getElementById('pauseModal')?.classList.add('hidden');
     document.getElementById('btnPauseGame')?.classList.remove('hidden');
@@ -1685,7 +1688,7 @@
     state.matchTimerRunning = true;
     updateModeBadgeClock();
     state.matchTimerInterval = setInterval(function () {
-      if (!state.matchTimerRunning || state.isGamePaused || !state.matchActive || state.gameOver) return;
+      if (!state.matchTimerRunning || !state.hasMadeFirstMove || state.isGamePaused || !state.matchActive || state.gameOver) return;
       if (dom.modalMenu && !dom.modalMenu.classList.contains('hidden')) return;
       if (dom.modalVictory && !dom.modalVictory.classList.contains('hidden')) return;
       if (dom.modalShield && !dom.modalShield.classList.contains('hidden')) return;
@@ -2099,6 +2102,7 @@
       if (e && e._jqDiceHandled) return;
       if (e) e._jqDiceHandled = true;
       if (!canLocalPlayerRollDice()) return;
+      if (!state.hasMadeFirstMove) state.hasMadeFirstMove = true;
       executeTurn(false);
     }
 
