@@ -118,57 +118,126 @@
     </footer>
   </div>
 
-  <!-- Start / Mode Selection Modal -->
+  <!-- Start / 3D Royal Jungle Lobby Modal -->
   <div id="modal-menu" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
-    <div class="modal-card modal-jungle">
-      <div class="modal-hero">
-        <div class="hero-emblem">🐍🪜</div>
-        <h2 id="menu-title" class="modal-title">Snakes &amp; Ladders</h2>
-        <p class="modal-subtitle">Royal Jungle Quest</p>
-      </div>
-
-      <div class="mode-section">
-        <div class="mode-label">VS Smart Bot</div>
-        <div class="mode-grid mode-grid-2">
-          <button class="mode-btn" data-mode="bot-2" type="button">
-            <span class="mode-icon">🤖</span>
-            <span class="mode-name">1v1 Duel</span>
-            <span class="mode-desc">You vs King Leo</span>
+    <div class="modal-card modal-lobby">
+      <!-- Lobby Top Bar -->
+      <div class="lobby-topbar">
+        <div class="lobby-profile-badge">
+          <img id="lobby-avatar" class="tg-avatar hidden" alt="Player avatar" />
+          <span id="lobby-avatar-fallback" class="tg-avatar-fallback">🌴</span>
+          <div class="lobby-profile-text">
+            <span id="lobby-username" class="lobby-username">Explorer</span>
+            <span class="lobby-online-pill"><span class="online-dot"></span> ONLINE • 3D QUEST</span>
+          </div>
+        </div>
+        <div class="lobby-top-actions">
+          <button id="btn-lobby-mute" class="circle-3d-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+            <span id="lobby-mute-icon">🔊</span>
           </button>
-          <button class="mode-btn" data-mode="bot-4" type="button">
-            <span class="mode-icon">🌴</span>
-            <span class="mode-name">4P Jungle</span>
-            <span class="mode-desc">You vs 3 Bots</span>
+          <button id="btn-lobby-help" class="circle-3d-btn" type="button" aria-label="Game Rules" title="How to Play">
+            <span>?</span>
           </button>
         </div>
       </div>
 
-      <div class="mode-section">
-        <div class="mode-label">Pass &amp; Play (Same Device)</div>
+      <!-- 3D Royal Crimson-and-Gold Title Ribbon -->
+      <div class="lobby-ribbon-wrap">
+        <div class="lobby-ribbon">
+          <h2 id="menu-title" class="lobby-ribbon-title">SNAKES &amp; LADDERS</h2>
+        </div>
+        <div class="lobby-subplaque">ROYAL JUNGLE QUEST</div>
+      </div>
+
+      <!-- Procedural 3D Hero Showcase Canvas -->
+      <div class="hero-showcase-frame">
+        <canvas id="hero-showcase-canvas" class="hero-showcase-canvas" width="360" height="118" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- Interactive 3D Pawn Color Selector -->
+      <div class="pawn-selector-bar">
+        <span class="selector-label">Choose Your 3D Pawn</span>
+        <div class="pawn-swatches" id="pawn-swatches" role="radiogroup" aria-label="Choose pawn color">
+          <button class="pawn-swatch active" data-pawn-index="0" type="button" title="Ruby Red" aria-checked="true">
+            <span class="swatch-gem swatch-red"></span>
+            <span class="swatch-name">Ruby</span>
+          </button>
+          <button class="pawn-swatch" data-pawn-index="1" type="button" title="Sapphire Blue" aria-checked="false">
+            <span class="swatch-gem swatch-blue"></span>
+            <span class="swatch-name">Sapphire</span>
+          </button>
+          <button class="pawn-swatch" data-pawn-index="2" type="button" title="Emerald Green" aria-checked="false">
+            <span class="swatch-gem swatch-green"></span>
+            <span class="swatch-name">Emerald</span>
+          </button>
+          <button class="pawn-swatch" data-pawn-index="3" type="button" title="Royal Gold" aria-checked="false">
+            <span class="swatch-gem swatch-gold"></span>
+            <span class="swatch-name">Gold</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VS Smart Bot 3D Card -->
+      <div class="mode-card-3d mode-card-emerald">
+        <div class="corner-ribbon corner-ribbon-gold">VS AI</div>
+        <div class="mode-card-header">VS SMART BOT</div>
+        <div class="mode-grid mode-grid-2">
+          <button class="mode-btn mode-btn-emerald" data-mode="bot-2" type="button">
+            <span class="mode-icon">🤖</span>
+            <span class="mode-name">1v1 DUEL</span>
+            <span class="mode-desc">vs King Leo</span>
+          </button>
+          <button class="mode-btn mode-btn-emerald" data-mode="bot-4" type="button">
+            <span class="mode-icon">🌴</span>
+            <span class="mode-name">4P JUNGLE</span>
+            <span class="mode-desc">vs 3 Bots</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pass & Play 3D Card -->
+      <div class="mode-card-3d mode-card-sapphire">
+        <div class="corner-ribbon corner-ribbon-cyan">LOCAL</div>
+        <div class="mode-card-header">PASS &amp; PLAY</div>
         <div class="mode-grid mode-grid-3">
-          <button class="mode-btn" data-mode="pvp-2" type="button">
+          <button class="mode-btn mode-btn-sapphire" data-mode="pvp-2" type="button">
             <span class="mode-icon">👥</span>
-            <span class="mode-name">2 Players</span>
+            <span class="mode-name">2P</span>
           </button>
-          <button class="mode-btn" data-mode="pvp-3" type="button">
+          <button class="mode-btn mode-btn-sapphire" data-mode="pvp-3" type="button">
             <span class="mode-icon">👨‍👩‍👦</span>
-            <span class="mode-name">3 Players</span>
+            <span class="mode-name">3P</span>
           </button>
-          <button class="mode-btn" data-mode="pvp-4" type="button">
+          <button class="mode-btn mode-btn-sapphire" data-mode="pvp-4" type="button">
             <span class="mode-icon">🎉</span>
-            <span class="mode-name">4 Players</span>
+            <span class="mode-name">4P</span>
           </button>
         </div>
       </div>
 
       <div class="modal-footer-actions">
-        <button id="btn-menu-challenge" class="btn-gold-outline" type="button">
-          ⚔️ Challenge Friends on Telegram
+        <button id="btn-menu-challenge" class="btn-challenge-3d" type="button">
+          <span>⚔️ Challenge Friends on Telegram</span>
         </button>
         <button id="btn-resume" class="btn-text hidden" type="button">
           Resume Current Match
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Rules & Help Modal -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card modal-rules-card">
+      <div class="hero-emblem">📜</div>
+      <h2 id="rules-title" class="modal-title">Jungle Quest Rules</h2>
+      <ul class="rules-list">
+        <li>🎲 <strong>Roll &amp; Race:</strong> Reach Tile 100 with an exact roll to claim the Royal Crown!</li>
+        <li>✨ <strong>Bonus Six:</strong> Rolling a 6 grants an immediate extra roll.</li>
+        <li>🪜 <strong>Bamboo Ladders:</strong> Land at the base to climb straight up.</li>
+        <li>🐍 <strong>Coiled Snakes:</strong> Watch out! Use your once-per-match <strong>Snake Shield</strong> or <strong>Lucky Re-Roll</strong> to turn the tide.</li>
+      </ul>
+      <button id="btn-close-rules" class="btn-gold btn-full" type="button">Got It!</button>
     </div>
   </div>
 

@@ -53,10 +53,10 @@
   }
 
   var PLAYER_PRESETS = [
-    { id: 0, gradient: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626 65%, #7f1d1d)', solid: '#ef4444', short: 'P1' },
-    { id: 1, gradient: 'radial-gradient(circle at 30% 30%, #93c5fd, #2563eb 65%, #1e3a8a)', solid: '#3b82f6', short: 'P2' },
-    { id: 2, gradient: 'radial-gradient(circle at 30% 30%, #fde047, #eab308 65%, #854d0e)', solid: '#eab308', short: 'P3' },
-    { id: 3, gradient: 'radial-gradient(circle at 30% 30%, #d8b4fe, #9333ea 65%, #581c87)', solid: '#a855f7', short: 'P4' },
+    { id: 0, key: 'red', label: 'Ruby Red', gradient: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626 65%, #7f1d1d)', solid: '#ef4444', short: 'P1' },
+    { id: 1, key: 'blue', label: 'Sapphire Blue', gradient: 'radial-gradient(circle at 30% 30%, #93c5fd, #2563eb 65%, #1e3a8a)', solid: '#3b82f6', short: 'P2' },
+    { id: 2, key: 'green', label: 'Emerald Green', gradient: 'radial-gradient(circle at 30% 30%, #86efac, #16a34a 65%, #14532d)', solid: '#22c55e', short: 'P3' },
+    { id: 3, key: 'gold', label: 'Royal Gold', gradient: 'radial-gradient(circle at 30% 30%, #fef08a, #d97706 65%, #78350f)', solid: '#eab308', short: 'P4' },
   ];
 
   var BOT_NAMES = ['King Leo', 'Cleo', 'Bongo'];

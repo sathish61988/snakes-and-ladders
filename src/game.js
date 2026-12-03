@@ -21,6 +21,7 @@
 
   var state = {
     tgUser: { name: 'Explorer', avatarUrl: null, initials: 'EX' },
+    selectedPawnIndex: 0,
     mode: null,
     players: [],
     currentPlayerIndex: 0,
@@ -36,11 +37,13 @@
     toastTimer: null,
     confettiRaf: null,
     fireflyRaf: null,
+    heroRaf: null,
   };
 
   function cacheDom() {
     dom = {
       jungleBgCanvas: document.getElementById('jungle-bg-canvas'),
+      heroShowcaseCanvas: document.getElementById('hero-showcase-canvas'),
       boardGrid: document.getElementById('board-grid'),
       boardOverlay: document.getElementById('board-overlay'),
       pawnsLayer: document.getElementById('pawns-layer'),
@@ -54,6 +57,12 @@
       btnChallenge: document.getElementById('btn-challenge'),
       btnMute: document.getElementById('btn-mute'),
       muteIcon: document.getElementById('mute-icon'),
+      btnLobbyMute: document.getElementById('btn-lobby-mute'),
+      lobbyMuteIcon: document.getElementById('lobby-mute-icon'),
+      btnLobbyHelp: document.getElementById('btn-lobby-help'),
+      modalRules: document.getElementById('modal-rules'),
+      btnCloseRules: document.getElementById('btn-close-rules'),
+      pawnSwatches: document.getElementById('pawn-swatches'),
       btnMenu: document.getElementById('btn-menu'),
       modalMenu: document.getElementById('modal-menu'),
       btnResume: document.getElementById('btn-resume'),
@@ -73,6 +82,9 @@
       tgAvatar: document.getElementById('tg-avatar'),
       tgAvatarFallback: document.getElementById('tg-avatar-fallback'),
       tgUsername: document.getElementById('tg-username'),
+      lobbyAvatar: document.getElementById('lobby-avatar'),
+      lobbyAvatarFallback: document.getElementById('lobby-avatar-fallback'),
+      lobbyUsername: document.getElementById('lobby-username'),
       toast: document.getElementById('toast'),
       confettiCanvas: document.getElementById('confetti-canvas'),
     };
@@ -94,19 +106,29 @@
   }
 
   function updateMuteUI() {
-    dom.muteIcon.textContent = audio.isMuted() ? '🔇' : '🔊';
+    var icon = audio.isMuted() ? '🔇' : '🔊';
+    dom.muteIcon.textContent = icon;
+    if (dom.lobbyMuteIcon) dom.lobbyMuteIcon.textContent = icon;
   }
 
   function initTelegramProfile() {
     var user = telegram.init();
     state.tgUser = user;
     dom.tgUsername.textContent = user.name;
+    if (dom.lobbyUsername) dom.lobbyUsername.textContent = user.name;
+
     if (user.avatarUrl) {
       dom.tgAvatar.src = user.avatarUrl;
       dom.tgAvatar.classList.remove('hidden');
       dom.tgAvatarFallback.classList.add('hidden');
+      if (dom.lobbyAvatar && dom.lobbyAvatarFallback) {
+        dom.lobbyAvatar.src = user.avatarUrl;
+        dom.lobbyAvatar.classList.remove('hidden');
+        dom.lobbyAvatarFallback.classList.add('hidden');
+      }
     } else {
       dom.tgAvatarFallback.textContent = user.initials || '🌴';
+      if (dom.lobbyAvatarFallback) dom.lobbyAvatarFallback.textContent = user.initials || '🌴';
     }
   }
 
@@ -175,6 +197,228 @@
     }
 
     state.fireflyRaf = requestAnimationFrame(renderFrame);
+  }
+
+  /* ---------------- Procedural 3D Hero Showcase Canvas ---------------- */
+
+  function initHeroShowcase() {
+    var canvas = dom.heroShowcaseCanvas;
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var sparkles = [];
+    for (var s = 0; s < 14; s++) {
+      sparkles.push({
+        x: 20 + Math.random() * 320,
+        y: 12 + Math.random() * 94,
+        phase: Math.random() * Math.PI * 2,
+        size: 2 + Math.random() * 2.5,
+      });
+    }
+
+    function drawMiniPawn(x, y, cLight, cMid, cDark, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      // Contact shadow
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 12, 4.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fill();
+
+      // Body
+      var bodyGrad = ctx.createLinearGradient(-10, -8, 10, 14);
+      bodyGrad.addColorStop(0, cLight);
+      bodyGrad.addColorStop(0.55, cMid);
+      bodyGrad.addColorStop(1, cDark);
+      ctx.beginPath();
+      ctx.moveTo(-9, 13);
+      ctx.quadraticCurveTo(-8, -4, 0, -6);
+      ctx.quadraticCurveTo(8, -4, 9, 13);
+      ctx.closePath();
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.stroke();
+
+      // Head
+      var headGrad = ctx.createRadialGradient(-2.5, -13, 1, 0, -10, 8);
+      headGrad.addColorStop(0, '#ffffff');
+      headGrad.addColorStop(0.3, cLight);
+      headGrad.addColorStop(1, cDark);
+      ctx.beginPath();
+      ctx.arc(0, -10, 7, 0, Math.PI * 2);
+      ctx.fillStyle = headGrad;
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawShowcase(now) {
+      var w = canvas.width;
+      var h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Rotating sunrays
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.55);
+      ctx.rotate(now * 0.00025);
+      for (var r = 0; r < 12; r++) {
+        ctx.rotate((Math.PI * 2) / 12);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-18, -180);
+        ctx.lineTo(18, -180);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.08)';
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Gleaming Golden Bamboo Ladder (right side)
+      ctx.save();
+      ctx.translate(275, 62);
+      ctx.rotate(0.28);
+      for (var rg = -32; rg <= 32; rg += 16) {
+        ctx.beginPath();
+        ctx.moveTo(-14, rg);
+        ctx.lineTo(14, rg);
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fef08a';
+        ctx.stroke();
+      }
+      [-14, 14].forEach(function (rx) {
+        ctx.beginPath();
+        ctx.moveTo(rx, -46);
+        ctx.lineTo(rx, 46);
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#92400e';
+        ctx.stroke();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#fde047';
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Coiled Royal Emerald-and-Gold Cobra (left-center)
+      var bob = Math.sin(now * 0.003) * 2.5;
+      ctx.save();
+      ctx.translate(82, 66 + bob);
+      // Coils shadow
+      ctx.beginPath();
+      ctx.ellipse(0, 26, 36, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fill();
+      // Coiled body
+      var snakeGrad = ctx.createLinearGradient(-30, -20, 30, 25);
+      snakeGrad.addColorStop(0, '#4ade80');
+      snakeGrad.addColorStop(0.5, '#16a34a');
+      snakeGrad.addColorStop(1, '#064e3b');
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-26, 20);
+      ctx.bezierCurveTo(-36, 2, 26, 10, 20, -6);
+      ctx.bezierCurveTo(16, -20, -14, -18, -6, -34);
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#064e3b';
+      ctx.stroke();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = snakeGrad;
+      ctx.stroke();
+      // Gold spots
+      ctx.setLineDash([2, 9]);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Cobra head & hood
+      ctx.beginPath();
+      ctx.ellipse(-6, -36, 12, 10, -0.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#22c55e';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+      // Eyes
+      [-10, -2].forEach(function (ex) {
+        ctx.beginPath();
+        ctx.arc(ex, -38, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex, -38, 1.1, 0, Math.PI * 2);
+        ctx.fillStyle = '#111827';
+        ctx.fill();
+      });
+      // Forked tongue
+      ctx.beginPath();
+      ctx.moveTo(-14, -32);
+      ctx.lineTo(-22, -28);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#ef4444';
+      ctx.stroke();
+      ctx.restore();
+
+      // 4 Glossy 3D Pawns in center stage
+      drawMiniPawn(144, 78 + Math.sin(now * 0.004) * 2, '#fca5a5', '#dc2626', '#7f1d1d', 0.92);
+      drawMiniPawn(170, 82 + Math.sin(now * 0.004 + 1) * 2, '#93c5fd', '#2563eb', '#1e3a8a', 0.98);
+      drawMiniPawn(196, 80 + Math.sin(now * 0.004 + 2) * 2, '#86efac', '#16a34a', '#14532d', 0.95);
+      drawMiniPawn(222, 83 + Math.sin(now * 0.004 + 3) * 2, '#fef08a', '#d97706', '#78350f', 1.0);
+
+      // 3D Ivory-Gold Dice (center-top)
+      ctx.save();
+      ctx.translate(182, 34 + Math.sin(now * 0.0035) * 3);
+      ctx.rotate(Math.sin(now * 0.002) * 0.14);
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-14, -14, 28, 28, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Pips (5)
+      [[-6, -6], [6, -6], [0, 0], [-6, 6], [6, 6]].forEach(function (pt, idx) {
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], idx === 2 ? 2.8 : 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 2 ? '#dc2626' : '#1e293b';
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // Animated Sparkles
+      for (var i = 0; i < sparkles.length; i++) {
+        var sp = sparkles[i];
+        var a = 0.25 + 0.75 * Math.abs(Math.sin(now * 0.003 + sp.phase));
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.fillStyle = 'rgba(254, 240, 138, ' + a.toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.moveTo(0, -sp.size);
+        ctx.lineTo(sp.size * 0.35, -sp.size * 0.35);
+        ctx.lineTo(sp.size, 0);
+        ctx.lineTo(sp.size * 0.35, sp.size * 0.35);
+        ctx.lineTo(0, sp.size);
+        ctx.lineTo(-sp.size * 0.35, sp.size * 0.35);
+        ctx.lineTo(-sp.size, 0);
+        ctx.lineTo(-sp.size * 0.35, -sp.size * 0.35);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      state.heroRaf = requestAnimationFrame(drawShowcase);
+    }
+
+    state.heroRaf = requestAnimationFrame(drawShowcase);
   }
 
   /* ---------------- Board & 3D SVG Rendering ---------------- */
@@ -700,24 +944,28 @@
     dom.modalShield.classList.add('hidden');
 
     var firstHumanName = state.tgUser.name || 'Explorer';
+    var orderedPresets = [PLAYER_PRESETS[state.selectedPawnIndex]];
+    PLAYER_PRESETS.forEach(function (preset, idx) {
+      if (idx !== state.selectedPawnIndex) orderedPresets.push(preset);
+    });
     var players = [];
 
     if (mode === 'bot-2') {
       dom.modeBadge.textContent = '1v1 VS Smart Bot';
-      players.push(clonePreset(PLAYER_PRESETS[0], firstHumanName, false));
-      players.push(clonePreset(PLAYER_PRESETS[1], BOT_NAMES[0], true));
+      players.push(clonePreset(orderedPresets[0], firstHumanName, false));
+      players.push(clonePreset(orderedPresets[1], BOT_NAMES[0], true));
     } else if (mode === 'bot-4') {
       dom.modeBadge.textContent = '4P VS Smart Bots';
-      players.push(clonePreset(PLAYER_PRESETS[0], firstHumanName, false));
+      players.push(clonePreset(orderedPresets[0], firstHumanName, false));
       for (var i = 1; i <= 3; i++) {
-        players.push(clonePreset(PLAYER_PRESETS[i], BOT_NAMES[i - 1], true));
+        players.push(clonePreset(orderedPresets[i], BOT_NAMES[i - 1], true));
       }
     } else {
       var count = Number((mode || 'pvp-2').split('-')[1]) || 2;
       dom.modeBadge.textContent = 'Pass & Play (' + count + 'P)';
-      players.push(clonePreset(PLAYER_PRESETS[0], firstHumanName, false));
+      players.push(clonePreset(orderedPresets[0], firstHumanName, false));
       for (var j = 1; j < count; j++) {
-        players.push(clonePreset(PLAYER_PRESETS[j], 'Player ' + (j + 1), false));
+        players.push(clonePreset(orderedPresets[j], 'Player ' + (j + 1), false));
       }
     }
 
@@ -1016,6 +1264,39 @@
       updateMuteUI();
     });
 
+    if (dom.btnLobbyMute) {
+      dom.btnLobbyMute.addEventListener('click', function () {
+        audio.toggleMute();
+        updateMuteUI();
+      });
+    }
+
+    if (dom.btnLobbyHelp && dom.modalRules && dom.btnCloseRules) {
+      dom.btnLobbyHelp.addEventListener('click', function () {
+        audio.playClick();
+        dom.modalRules.classList.remove('hidden');
+      });
+      dom.btnCloseRules.addEventListener('click', function () {
+        audio.playClick();
+        dom.modalRules.classList.add('hidden');
+      });
+    }
+
+    if (dom.pawnSwatches) {
+      var swatches = dom.pawnSwatches.querySelectorAll('.pawn-swatch');
+      swatches.forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          audio.playClick();
+          state.selectedPawnIndex = Number(sw.dataset.pawnIndex) || 0;
+          swatches.forEach(function (other) {
+            var isSel = other === sw;
+            other.classList.toggle('active', isSel);
+            other.setAttribute('aria-checked', String(isSel));
+          });
+        });
+      });
+    }
+
     dom.btnMenu.addEventListener('click', function () {
       audio.playClick();
       dom.btnResume.classList.toggle('hidden', !state.matchActive || state.gameOver);
@@ -1051,6 +1332,7 @@
   function init() {
     cacheDom();
     initJungleAtmosphere();
+    initHeroShowcase();
     initTelegramProfile();
     updateMuteUI();
     buildBoardGrid();
