@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d3b26" />
+  <title>Snakes &amp; Ladders: Jungle Quest</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Monetag Rewarded Ad SDK (Zone 12401858) -->
+  <script src="//libtl.com/sdk.js" data-zone="12401858" data-sdk="show_12401858" async></script>
+
+  <!-- Google Fonts for playful royal jungle typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient Jungle Background Leaves -->
+  <div class="jungle-backdrop" aria-hidden="true">
+    <div class="leaf leaf-tl"></div>
+    <div class="leaf leaf-tr"></div>
+    <div class="leaf leaf-bl"></div>
+    <div class="leaf leaf-br"></div>
+  </div>
+
+  <!-- Confetti Overlay Canvas -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main App Shell -->
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="brand-compact">
+        <span class="brand-crown" aria-hidden="true">👑</span>
+        <div class="brand-titles">
+          <h1 class="game-title">Jungle Quest</h1>
+          <span class="game-subtitle" id="mode-badge">Snakes &amp; Ladders</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="tg-user-pill" id="tg-user-pill" title="Player Profile">
+          <img id="tg-avatar" class="tg-avatar hidden" alt="Player avatar" />
+          <span id="tg-avatar-fallback" class="tg-avatar-fallback">🌴</span>
+          <span id="tg-username" class="tg-username">Explorer</span>
+        </div>
+
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <span id="mute-icon">🔊</span>
+        </button>
+
+        <button id="btn-menu" class="icon-btn" type="button" aria-label="Game Menu" title="Game Menu">
+          <span>⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Player Turn Strip -->
+    <section class="players-strip" id="players-strip" aria-label="Players"></section>
+
+    <!-- Wooden 10x10 Board Stage -->
+    <main class="board-stage">
+      <div class="wood-frame">
+        <div class="wood-inner">
+          <div class="board-grid" id="board-grid" role="grid" aria-label="Snakes and Ladders 10 by 10 board"></div>
+          <svg id="board-overlay" class="board-overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="pawns-layer" class="pawns-layer"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Action & Dice Dock -->
+    <footer class="controls-dock">
+      <div class="turn-status-bar">
+        <div id="status-banner" class="status-banner">Choose a mode to begin your quest!</div>
+      </div>
+
+      <div class="dock-main">
+        <!-- 3D CSS Dice -->
+        <div class="dice-pedestal" id="dice-pedestal">
+          <div class="dice-cube" id="dice-cube" data-face="1" aria-live="polite" aria-label="Dice">
+            <div class="dice-face face-1"><span class="pip"></span></div>
+            <div class="dice-face face-2"><span class="pip"></span><span class="pip"></span></div>
+            <div class="dice-face face-3"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+            <div class="dice-face face-4"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+            <div class="dice-face face-5"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+            <div class="dice-face face-6"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+          </div>
+        </div>
+
+        <!-- Primary Roll & Lucky Re-Roll Controls -->
+        <div class="dock-buttons">
+          <button id="btn-roll" class="btn-primary btn-roll" type="button">
+            <span class="btn-roll-text">ROLL DICE</span>
+            <span class="btn-roll-sub" id="btn-roll-sub">Tap to roll</span>
+          </button>
+
+          <button id="btn-lucky-reroll" class="btn-gold btn-reroll hidden" type="button" title="Watch an ad for a bonus Lucky Re-Roll">
+            <span>🍀 Lucky Re-Roll</span>
+            <span class="ad-pill">AD</span>
+          </button>
+        </div>
+
+        <!-- Challenge Friends Quick Button -->
+        <button id="btn-challenge" class="btn-wood-sm" type="button" title="Challenge Friends on Telegram">
+          <span>⚔️</span>
+          <span class="challenge-label">Challenge</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Start / Mode Selection Modal -->
+  <div id="modal-menu" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="modal-card modal-jungle">
+      <div class="modal-hero">
+        <div class="hero-emblem">🐍🪜</div>
+        <h2 id="menu-title" class="modal-title">Snakes &amp; Ladders</h2>
+        <p class="modal-subtitle">Royal Jungle Quest</p>
+      </div>
+
+      <div class="mode-section">
+        <div class="mode-label">VS Smart Bot</div>
+        <div class="mode-grid mode-grid-2">
+          <button class="mode-btn" data-mode="bot-2" type="button">
+            <span class="mode-icon">🤖</span>
+            <span class="mode-name">1v1 Duel</span>
+            <span class="mode-desc">You vs King Leo</span>
+          </button>
+          <button class="mode-btn" data-mode="bot-4" type="button">
+            <span class="mode-icon">🌴</span>
+            <span class="mode-name">4P Jungle</span>
+            <span class="mode-desc">You vs 3 Bots</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mode-section">
+        <div class="mode-label">Pass &amp; Play (Same Device)</div>
+        <div class="mode-grid mode-grid-3">
+          <button class="mode-btn" data-mode="pvp-2" type="button">
+            <span class="mode-icon">👥</span>
+            <span class="mode-name">2 Players</span>
+          </button>
+          <button class="mode-btn" data-mode="pvp-3" type="button">
+            <span class="mode-icon">👨‍👩‍👦</span>
+            <span class="mode-name">3 Players</span>
+          </button>
+          <button class="mode-btn" data-mode="pvp-4" type="button">
+            <span class="mode-icon">🎉</span>
+            <span class="mode-name">4 Players</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button id="btn-menu-challenge" class="btn-gold-outline" type="button">
+          ⚔️ Challenge Friends on Telegram
+        </button>
+        <button id="btn-resume" class="btn-text hidden" type="button">
+          Resume Current Match
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snake Shield Modal (Monetag Rewarded Ad) -->
+  <div id="modal-shield" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shield-title">
+    <div class="modal-card modal-shield-card">
+      <div class="shield-badge">🛡️</div>
+      <h2 id="shield-title" class="modal-title">Snake Ambush!</h2>
+      <p id="shield-desc" class="modal-body-text">
+        Oh no! You landed on a snake at tile <strong id="shield-from">99</strong>!
+        Activate your one-time <strong>Snake Shield</strong> to block the slide!
+      </p>
+      <div class="modal-stack-actions">
+        <button id="btn-use-shield" class="btn-gold btn-full" type="button">
+          🛡️ Watch Ad to Escape <span class="ad-pill">AD</span>
+        </button>
+        <button id="btn-decline-shield" class="btn-wood-outline btn-full" type="button">
+          Slide Down to Tile <span id="shield-to">41</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card modal-victory-card">
+      <div class="victory-trophy">🏆</div>
+      <h2 id="victory-title" class="modal-title">Royal Victory!</h2>
+      <p id="victory-desc" class="modal-body-text">Explorer reached tile 100 and claimed the Jungle Crown!</p>
+      <div class="victory-stats" id="victory-stats"></div>
+      <div class="modal-stack-actions">
+        <button id="btn-play-again" class="btn-primary btn-full" type="button">
+          🎲 Play Again
+        </button>
+        <button id="btn-victory-challenge" class="btn-gold btn-full" type="button">
+          ⚔️ Challenge Friends
+        </button>
+        <button id="btn-victory-menu" class="btn-text" type="button">
+          Change Game Mode
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
