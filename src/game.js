@@ -59,6 +59,7 @@
     matchTimerInterval: null,
     matchElapsedSec: 0,
     matchTimerRunning: false,
+    isGamePaused: false,
     tier: (function () {
       try {
         return Math.max(1, parseInt(localStorage.getItem('snakesLadders_tier_v1') || '1', 10) || 1);
@@ -1108,7 +1109,7 @@
   }
 
   function canLocalPlayerRollDice() {
-    if (!state.matchActive || state.gameOver || state.isAnimating || state.isDiceRolling) return false;
+    if (!state.matchActive || state.isGamePaused || state.gameOver || state.isAnimating || state.isDiceRolling) return false;
     if (isBlockingModalOpen()) return false;
     var player = state.players[state.currentPlayerIndex];
     if (!player || player.isBot) return false;
@@ -1203,7 +1204,10 @@
     state.isAnimating = false;
     state.isDiceRolling = false;
     state.gameOver = false;
+    state.isGamePaused = false;
     state.matchActive = true;
+    document.getElementById('pauseModal')?.classList.add('hidden');
+    document.getElementById('btnPauseGame')?.classList.remove('hidden');
     state.lastLocalPokeAt = 0;
     state.lastBotPokeAt = 0;
     state.pokedUntilByIdx = {};
@@ -1248,7 +1252,10 @@
     state.isAnimating = false;
     state.isDiceRolling = false;
     state.gameOver = false;
+    state.isGamePaused = false;
     state.matchActive = true;
+    document.getElementById('pauseModal')?.classList.add('hidden');
+    document.getElementById('btnPauseGame')?.classList.remove('hidden');
     state.lastLocalPokeAt = 0;
     state.lastBotPokeAt = 0;
     state.pokedUntilByIdx = {};
@@ -1678,7 +1685,7 @@
     state.matchTimerRunning = true;
     updateModeBadgeClock();
     state.matchTimerInterval = setInterval(function () {
-      if (!state.matchTimerRunning || !state.matchActive || state.gameOver) return;
+      if (!state.matchTimerRunning || state.isGamePaused || !state.matchActive || state.gameOver) return;
       if (dom.modalMenu && !dom.modalMenu.classList.contains('hidden')) return;
       if (dom.modalVictory && !dom.modalVictory.classList.contains('hidden')) return;
       if (dom.modalShield && !dom.modalShield.classList.contains('hidden')) return;
@@ -2348,6 +2355,67 @@
       }
       finishOnce();
     }
+
+    function updatePauseSoundBtn() {
+      var btn = document.getElementById('btnPauseSound');
+      if (btn) btn.textContent = audio.muted ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+    }
+
+    function pauseSnakesGame() {
+      if (!state.matchActive || state.isGamePaused || state.gameOver || state.transitionAdBusy) return;
+      if (dom.modalMenu && !dom.modalMenu.classList.contains('hidden')) return;
+      state.isGamePaused = true;
+      updatePauseSoundBtn();
+      document.getElementById('pauseModal')?.classList.remove('hidden');
+    }
+
+    function resumeSnakesGame() {
+      if (!state.isGamePaused) return;
+      state.isGamePaused = false;
+      document.getElementById('pauseModal')?.classList.add('hidden');
+    }
+
+    document.getElementById('btnPauseGame')?.addEventListener('click', function () {
+      audio.playClick();
+      pauseSnakesGame();
+    });
+    document.getElementById('btnPauseResume')?.addEventListener('click', function () {
+      audio.playClick();
+      resumeSnakesGame();
+    });
+    document.getElementById('btnPauseRestart')?.addEventListener('click', function () {
+      audio.playClick();
+      resumeSnakesGame();
+      if (state.mode && state.mode !== 'online') startMatch(state.mode);
+    });
+    document.getElementById('btnPauseSound')?.addEventListener('click', function () {
+      var muted = audio.toggleMute();
+      dom.muteIcon.textContent = muted ? '🔇' : '🔊';
+      updatePauseSoundBtn();
+      if (!muted) audio.playClick();
+    });
+    document.getElementById('btnPauseLobby')?.addEventListener('click', function () {
+      audio.playClick();
+      var lobbyUrl = 'https://tapzone-arcade-lobby.vercel.app';
+      if (global.Telegram && global.Telegram.WebApp && typeof global.Telegram.WebApp.openLink === 'function') {
+        try {
+          global.Telegram.WebApp.openLink(lobbyUrl);
+          return;
+        } catch (_) {}
+      }
+      global.location.href = lobbyUrl;
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && state.matchActive) {
+        if (state.isGamePaused) resumeSnakesGame();
+        else pauseSnakesGame();
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && state.matchActive) {
+        pauseSnakesGame();
+      }
+    });
 
     dom.btnPlayAgain.addEventListener('click', function () {
       if (state.mode === 'online') {

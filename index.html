@@ -56,6 +56,10 @@
           <span id="tg-username" class="tg-username">Explorer</span>
         </div>
 
+        <button id="btnPauseGame" class="icon-btn hidden" type="button" aria-label="Pause Game" title="Pause Game">
+          <span>⏸</span>
+        </button>
+
         <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
           <span id="mute-icon">🔊</span>
         </button>
@@ -376,6 +380,19 @@
       <span>🔊 Sound FX</span>
       <span id="sfx-status-pill" class="audio-pill on">ON</span>
     </button>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <h2 id="pause-title" class="modal-title">⏸️ Game Paused</h2>
+      <div class="modal-actions">
+        <button id="btnPauseResume" class="btn-primary-3d" type="button">▶️ Resume</button>
+        <button id="btnPauseRestart" class="btn-secondary-3d" type="button">🔄 Restart</button>
+        <button id="btnPauseSound" class="btn-secondary-3d" type="button">🔊 Sound: ON</button>
+        <button id="btnPauseLobby" class="btn-challenge-3d" type="button">🏠 Back to Lobby</button>
+      </div>
+    </div>
   </div>
 
   <!-- Floating Fun Poke Popover -->
