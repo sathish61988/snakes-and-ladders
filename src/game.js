@@ -56,6 +56,17 @@
     pokeBubbleTimer: null,
     botIdlePokeTimer: null,
     botEventPokeTimer: null,
+    matchTimerInterval: null,
+    matchElapsedSec: 0,
+    matchTimerRunning: false,
+    tier: (function () {
+      try {
+        return Math.max(1, parseInt(localStorage.getItem('snakesLadders_tier_v1') || '1', 10) || 1);
+      } catch (_) {
+        return 1;
+      }
+    })(),
+    modeBaseLabel: 'Royal Safari',
     lastLocalPokeAt: 0,
     lastBotPokeAt: 0,
     activePokeTarget: null,
@@ -1262,17 +1273,17 @@
     var players = [];
 
     if (mode === 'bot-2') {
-      dom.modeBadge.textContent = '1v1 VS Smart Bot';
+      state.modeBaseLabel = '1v1 VS Smart Bot';
       players.push(clonePreset(orderedPresets[0], firstHumanName, false));
       players.push(clonePreset(orderedPresets[1], BOT_NAMES[0], true));
     } else if (mode === 'bot-4') {
-      dom.modeBadge.textContent = '4P VS Smart Bots';
+      state.modeBaseLabel = '4P VS Smart Bots';
       players.push(clonePreset(orderedPresets[0], firstHumanName, false));
       for (var i = 1; i <= 3; i++) {
         players.push(clonePreset(orderedPresets[i], BOT_NAMES[i - 1], true));
       }
     } else if (Array.isArray(customPlayers) && customPlayers.length >= 2) {
-      dom.modeBadge.textContent = 'Pass & Play (' + customPlayers.length + 'P)';
+      state.modeBaseLabel = 'Pass & Play (' + customPlayers.length + 'P)';
       customPlayers.forEach(function (cp, idx) {
         var preset = PLAYER_PRESETS[cp.colorIndex % PLAYER_PRESETS.length] || PLAYER_PRESETS[idx];
         var cleanName = String(cp.name || '').trim() || ('Player ' + (idx + 1));
@@ -1289,7 +1300,7 @@
       });
     } else {
       var count = Number((mode || 'pvp-2').split('-')[1]) || 2;
-      dom.modeBadge.textContent = 'Pass & Play (' + count + 'P)';
+      state.modeBaseLabel = 'Pass & Play (' + count + 'P)';
       players.push(clonePreset(orderedPresets[0], firstHumanName, false));
       for (var j = 1; j < count; j++) {
         players.push(clonePreset(orderedPresets[j], 'Player ' + (j + 1), false));
@@ -1302,6 +1313,7 @@
     renderPawns();
     updateControlsUI();
     setStatus(players[0].name + "'s turn — Roll the dice!");
+    startMatchClock();
     scheduleHumanIdlePoke();
   }
 
@@ -1645,8 +1657,34 @@
   function clearPokeTimers() {
     clearTimeout(state.botIdlePokeTimer);
     clearTimeout(state.botEventPokeTimer);
+    clearInterval(state.matchTimerInterval);
     state.botIdlePokeTimer = null;
     state.botEventPokeTimer = null;
+    state.matchTimerInterval = null;
+    state.matchTimerRunning = false;
+  }
+
+  function updateModeBadgeClock() {
+    if (!dom.modeBadge) return;
+    var m = Math.floor(state.matchElapsedSec / 60);
+    var s = state.matchElapsedSec % 60;
+    var clock = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    dom.modeBadge.textContent = state.modeBaseLabel + ' • LV ' + state.tier + ' • ⏱️ ' + clock;
+  }
+
+  function startMatchClock() {
+    clearInterval(state.matchTimerInterval);
+    state.matchElapsedSec = 0;
+    state.matchTimerRunning = true;
+    updateModeBadgeClock();
+    state.matchTimerInterval = setInterval(function () {
+      if (!state.matchTimerRunning || !state.matchActive || state.gameOver) return;
+      if (dom.modalMenu && !dom.modalMenu.classList.contains('hidden')) return;
+      if (dom.modalVictory && !dom.modalVictory.classList.contains('hidden')) return;
+      if (dom.modalShield && !dom.modalShield.classList.contains('hidden')) return;
+      state.matchElapsedSec += 1;
+      updateModeBadgeClock();
+    }, 1000);
   }
 
   function buildPokePopover() {
@@ -1926,6 +1964,12 @@
     closePokePopover();
     state.gameOver = true;
     state.isAnimating = false;
+    if (winner && !winner.isBot) {
+      state.tier += 1;
+      try {
+        localStorage.setItem('snakesLadders_tier_v1', String(state.tier));
+      } catch (_) {}
+    }
     updateControlsUI();
     renderPlayersStrip();
     renderPawns();
