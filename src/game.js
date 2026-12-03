@@ -24,6 +24,7 @@
   var state = {
     tgUser: { name: 'Explorer', avatarUrl: null, initials: 'EX' },
     selectedPawnIndex: 0,
+    pvpSetup: [],
     onlineCount: 2,
     mode: null,
     players: [],
@@ -74,6 +75,10 @@
       pawnSwatches: document.getElementById('pawn-swatches'),
       btnMenu: document.getElementById('btn-menu'),
       modalMenu: document.getElementById('modal-menu'),
+      passPlaySetupModal: document.getElementById('passPlaySetupModal'),
+      passPlayRows: document.getElementById('pass-play-rows'),
+      btnPvpStart: document.getElementById('btn-pvp-start'),
+      btnPvpBack: document.getElementById('btn-pvp-back'),
       onlineCountSelector: document.getElementById('online-count-selector'),
       btnCreateRoom: document.getElementById('btn-create-room'),
       inputRoomCode: document.getElementById('input-room-code'),
@@ -1086,7 +1091,7 @@
     setStatus(first ? first.name + "'s turn — Roll the dice!" : 'Match started!');
   }
 
-  function startMatch(mode) {
+  function startMatch(mode, customPlayers) {
     if (state.mode === 'online' && mode !== 'online') {
       mp.leave();
     }
@@ -1105,6 +1110,7 @@
 
     dom.pawnsLayer.innerHTML = '';
     dom.modalMenu.classList.add('hidden');
+    if (dom.passPlaySetupModal) dom.passPlaySetupModal.classList.add('hidden');
     dom.modalVictory.classList.add('hidden');
     dom.modalShield.classList.add('hidden');
 
@@ -1125,6 +1131,22 @@
       for (var i = 1; i <= 3; i++) {
         players.push(clonePreset(orderedPresets[i], BOT_NAMES[i - 1], true));
       }
+    } else if (Array.isArray(customPlayers) && customPlayers.length >= 2) {
+      dom.modeBadge.textContent = 'Pass & Play (' + customPlayers.length + 'P)';
+      customPlayers.forEach(function (cp, idx) {
+        var preset = PLAYER_PRESETS[cp.colorIndex % PLAYER_PRESETS.length] || PLAYER_PRESETS[idx];
+        var cleanName = String(cp.name || '').trim() || ('Player ' + (idx + 1));
+        players.push({
+          id: idx,
+          gradient: preset.gradient,
+          solid: preset.solid,
+          short: 'P' + (idx + 1),
+          name: cleanName,
+          isBot: false,
+          peerId: null,
+          pos: 1,
+        });
+      });
     } else {
       var count = Number((mode || 'pvp-2').split('-')[1]) || 2;
       dom.modeBadge.textContent = 'Pass & Play (' + count + 'P)';
@@ -1140,6 +1162,106 @@
     renderPawns();
     updateControlsUI();
     setStatus(players[0].name + "'s turn — Roll the dice!");
+  }
+
+  /* ---------------- Pass & Play Setup Modal ---------------- */
+
+  var SWATCH_CLASSES = ['swatch-red', 'swatch-blue', 'swatch-green', 'swatch-gold'];
+  var COLOR_SHORT_NAMES = ['Ruby', 'Sapphire', 'Emerald', 'Gold'];
+
+  function renderPassPlayRows() {
+    if (!dom.passPlayRows) return;
+    dom.passPlayRows.innerHTML = '';
+
+    state.pvpSetup.forEach(function (entry, rowIdx) {
+      var row = document.createElement('div');
+      row.className = 'pvp-player-row';
+
+      var top = document.createElement('div');
+      top.className = 'pvp-row-top';
+
+      var badge = document.createElement('span');
+      badge.className = 'pvp-row-badge';
+      badge.textContent = 'P' + (rowIdx + 1);
+
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 16;
+      input.className = 'pvp-name-input';
+      input.value = entry.name;
+      input.placeholder = 'Player ' + (rowIdx + 1);
+      input.addEventListener('input', function () {
+        entry.name = input.value;
+      });
+
+      top.appendChild(badge);
+      top.appendChild(input);
+
+      var picks = document.createElement('div');
+      picks.className = 'pvp-color-picks';
+
+      for (var cIdx = 0; cIdx < 4; cIdx++) {
+        (function (colorIndex) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pvp-color-btn' + (entry.colorIndex === colorIndex ? ' active' : '');
+
+          var gem = document.createElement('span');
+          gem.className = 'swatch-gem ' + SWATCH_CLASSES[colorIndex];
+
+          var lbl = document.createElement('span');
+          lbl.textContent = COLOR_SHORT_NAMES[colorIndex];
+
+          btn.appendChild(gem);
+          btn.appendChild(lbl);
+
+          btn.addEventListener('click', function () {
+            audio.playClick();
+            if (entry.colorIndex === colorIndex) return;
+            var prevColor = entry.colorIndex;
+            // Auto-swap with any other player holding this color so no two share a color
+            for (var k = 0; k < state.pvpSetup.length; k++) {
+              if (k !== rowIdx && state.pvpSetup[k].colorIndex === colorIndex) {
+                state.pvpSetup[k].colorIndex = prevColor;
+                break;
+              }
+            }
+            entry.colorIndex = colorIndex;
+            renderPassPlayRows();
+          });
+
+          picks.appendChild(btn);
+        })(cIdx);
+      }
+
+      row.appendChild(top);
+      row.appendChild(picks);
+      dom.passPlayRows.appendChild(row);
+    });
+  }
+
+  function openPassPlaySetup(count) {
+    audio.playClick();
+    var numPlayers = Math.max(2, Math.min(4, Number(count) || 2));
+    var usedColors = [];
+    usedColors.push(state.selectedPawnIndex);
+    for (var c = 0; c < 4; c++) {
+      if (c !== state.selectedPawnIndex) usedColors.push(c);
+    }
+
+    state.pvpSetup = [];
+    for (var i = 0; i < numPlayers; i++) {
+      state.pvpSetup.push({
+        name: i === 0 ? state.tgUser.name || 'Explorer' : 'Player ' + (i + 1),
+        colorIndex: usedColors[i],
+      });
+    }
+
+    renderPassPlayRows();
+    dom.modalMenu.classList.add('hidden');
+    if (dom.passPlaySetupModal) {
+      dom.passPlaySetupModal.classList.remove('hidden');
+    }
   }
 
   function rollDiceAnimation(forcedRoll) {
@@ -1446,12 +1568,34 @@
   /* ---------------- Event Listeners ---------------- */
 
   function bindEvents() {
-    var modeButtons = dom.modalMenu.querySelectorAll('.mode-btn');
+    var modeButtons = dom.modalMenu.querySelectorAll('.mode-btn[data-mode]');
     modeButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
         startMatch(btn.dataset.mode);
       });
     });
+
+    var pvpButtons = dom.modalMenu.querySelectorAll('.pvp-setup-btn[data-pvp-count]');
+    pvpButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openPassPlaySetup(Number(btn.dataset.pvpCount));
+      });
+    });
+
+    if (dom.btnPvpStart) {
+      dom.btnPvpStart.addEventListener('click', function () {
+        if (dom.passPlaySetupModal) dom.passPlaySetupModal.classList.add('hidden');
+        startMatch('pvp-' + state.pvpSetup.length, state.pvpSetup);
+      });
+    }
+
+    if (dom.btnPvpBack) {
+      dom.btnPvpBack.addEventListener('click', function () {
+        audio.playClick();
+        if (dom.passPlaySetupModal) dom.passPlaySetupModal.classList.add('hidden');
+        dom.modalMenu.classList.remove('hidden');
+      });
+    }
 
     dom.btnRoll.addEventListener('click', function () {
       executeTurn(false);

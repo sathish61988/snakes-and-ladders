@@ -1347,6 +1347,90 @@ body {
   gap: 8px;
 }
 
+/* Pass & Play Setup Modal */
+#passPlaySetupModal {
+  z-index: 2000;
+}
+
+.pvp-setup-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+
+.pvp-player-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(5, 46, 22, 0.72);
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.pvp-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvp-row-badge {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fde047;
+  flex-shrink: 0;
+}
+
+.pvp-name-input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 9px;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  background: rgba(5, 30, 18, 0.85);
+  color: #fefce8;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  outline: none;
+}
+
+.pvp-name-input:focus {
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.25);
+}
+
+.pvp-color-picks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.pvp-color-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 4px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(254, 243, 199, 0.25);
+  background: rgba(20, 83, 45, 0.55);
+  color: #fef3c7;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pvp-color-btn.active {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.4), rgba(180, 83, 9, 0.78));
+  border-color: #fde047;
+  box-shadow: 0 0 0 1.5px rgba(253, 224, 71, 0.45);
+}
+
 /* Rules List */
 .rules-list {
   text-align: left;

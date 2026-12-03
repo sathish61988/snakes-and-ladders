@@ -225,15 +225,15 @@
         <div class="corner-ribbon corner-ribbon-cyan">LOCAL</div>
         <div class="mode-card-header">PASS &amp; PLAY</div>
         <div class="mode-grid mode-grid-3">
-          <button class="mode-btn mode-btn-sapphire" data-mode="pvp-2" type="button">
+          <button class="mode-btn mode-btn-sapphire pvp-setup-btn" data-pvp-count="2" type="button">
             <span class="mode-icon">👥</span>
             <span class="mode-name">2P</span>
           </button>
-          <button class="mode-btn mode-btn-sapphire" data-mode="pvp-3" type="button">
+          <button class="mode-btn mode-btn-sapphire pvp-setup-btn" data-pvp-count="3" type="button">
             <span class="mode-icon">👨‍👩‍👦</span>
             <span class="mode-name">3P</span>
           </button>
-          <button class="mode-btn mode-btn-sapphire" data-mode="pvp-4" type="button">
+          <button class="mode-btn mode-btn-sapphire pvp-setup-btn" data-pvp-count="4" type="button">
             <span class="mode-icon">🎉</span>
             <span class="mode-name">4P</span>
           </button>
@@ -246,6 +246,29 @@
         </button>
         <button id="btn-resume" class="btn-text hidden" type="button">
           Resume Current Match
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pass & Play Player Name & Pawn Color Setup Modal -->
+  <div id="passPlaySetupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pvp-setup-title">
+    <div class="modal-card modal-lobby">
+      <div class="lobby-ribbon-wrap">
+        <div class="lobby-ribbon">
+          <h2 id="pvp-setup-title" class="lobby-ribbon-title">PASS &amp; PLAY</h2>
+        </div>
+        <div class="lobby-subplaque">CUSTOMIZE PLAYERS &amp; PAWNS</div>
+      </div>
+
+      <div id="pass-play-rows" class="pvp-setup-rows"></div>
+
+      <div class="modal-stack-actions">
+        <button id="btn-pvp-start" class="btn-primary btn-full" type="button">
+          🎲 START MATCH
+        </button>
+        <button id="btn-pvp-back" class="btn-wood-outline btn-full" type="button">
+          ← Back
         </button>
       </div>
     </div>
