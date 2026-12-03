@@ -71,6 +71,48 @@
     }
   };
 
+  TelegramBridge.prototype.triggerHaptic = function (eventType) {
+    var hf =
+      global.Telegram &&
+      global.Telegram.WebApp &&
+      global.Telegram.WebApp.HapticFeedback
+        ? global.Telegram.WebApp.HapticFeedback
+        : null;
+
+    if (hf) {
+      try {
+        if (eventType === 'snake_bite') {
+          if (typeof hf.notificationOccurred === 'function') hf.notificationOccurred('error');
+          if (typeof hf.impactOccurred === 'function') hf.impactOccurred('heavy');
+        } else if (eventType === 'ladder_climb') {
+          if (typeof hf.notificationOccurred === 'function') hf.notificationOccurred('success');
+        } else if (eventType === 'dice_roll') {
+          if (typeof hf.impactOccurred === 'function') hf.impactOccurred('light');
+        } else if (eventType === 'win') {
+          if (typeof hf.notificationOccurred === 'function') hf.notificationOccurred('success');
+        }
+      } catch (e) {
+        // Ignore unsupported Telegram haptic methods
+      }
+    }
+
+    try {
+      if (global.navigator && typeof global.navigator.vibrate === 'function') {
+        if (eventType === 'snake_bite') {
+          global.navigator.vibrate([140, 60, 220]);
+        } else if (eventType === 'ladder_climb') {
+          global.navigator.vibrate([50, 40, 80]);
+        } else if (eventType === 'dice_roll') {
+          global.navigator.vibrate(25);
+        } else if (eventType === 'win') {
+          global.navigator.vibrate([80, 50, 80, 50, 150]);
+        }
+      }
+    } catch (e) {
+      // Ignore on desktop Chrome, Safari, or restricted contexts
+    }
+  };
+
   TelegramBridge.prototype.challengeFriends = function (onFallbackNotify) {
     var href = global.location && global.location.href ? global.location.href.split('#')[0] : '';
     var isHttp = /^https?:\/\//i.test(href);
@@ -105,5 +147,9 @@
   };
 
   global.JungleQuest = global.JungleQuest || {};
-  global.JungleQuest.telegram = new TelegramBridge();
+  var bridge = new TelegramBridge();
+  global.JungleQuest.telegram = bridge;
+  global.triggerHaptic = function (eventType) {
+    bridge.triggerHaptic(eventType);
+  };
 })(window);

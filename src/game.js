@@ -5,6 +5,7 @@
   var jq = global.JungleQuest;
   var audio = jq.audio;
   var telegram = jq.telegram;
+  var triggerHaptic = global.triggerHaptic || function (evt) { telegram.triggerHaptic(evt); };
   var showRewardedAd = jq.showRewardedAd;
   var boardData = jq.boardData;
 
@@ -1079,7 +1080,7 @@
 
   function rollDiceAnimation() {
     audio.playDiceRoll();
-    telegram.haptic('medium');
+    triggerHaptic('dice_roll');
     dom.diceCube.classList.add('rolling');
     return sleep(540).then(function () {
       var roll = Math.floor(Math.random() * 6) + 1;
@@ -1145,7 +1146,7 @@
       state.activeLadderFrom = ladder.from;
       setStatus('🪜 ' + player.name + ' climbs ladder ' + ladder.from + ' → ' + ladder.to + '!');
       audio.playLadderClimb();
-      telegram.haptic('light');
+      triggerHaptic('ladder_climb');
 
       var lStart = getTileCoords(ladder.from);
       var lEnd = getTileCoords(ladder.to);
@@ -1175,10 +1176,10 @@
     var snake = SNAKE_MAP[player.pos];
     if (snake) {
       state.snakesHit += 1;
-      // Dramatic snake bite + hiss + board micro-shake
+      // Dramatic snake bite + hiss + haptic + board micro-shake
       state.snakeAnim = { type: 'bite', snakeFrom: snake.from, startTime: performance.now() };
       audio.playSnakeHiss();
-      telegram.haptic('heavy');
+      triggerHaptic('snake_bite');
       if (dom.woodFrame) {
         dom.woodFrame.classList.remove('board-shake');
         void dom.woodFrame.offsetWidth;
@@ -1267,7 +1268,7 @@
     renderPawns();
 
     audio.playVictory();
-    telegram.haptic('heavy');
+    triggerHaptic('win');
     launchConfetti();
 
     setStatus('🏆 ' + winner.name + ' wins the Jungle Quest!');
