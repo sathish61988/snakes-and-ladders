@@ -69,6 +69,11 @@
       muteIcon: document.getElementById('mute-icon'),
       btnLobbyMute: document.getElementById('btn-lobby-mute'),
       lobbyMuteIcon: document.getElementById('lobby-mute-icon'),
+      audioPopover: document.getElementById('audio-popover'),
+      btnToggleBgm: document.getElementById('btn-toggle-bgm'),
+      btnToggleSfx: document.getElementById('btn-toggle-sfx'),
+      bgmStatusPill: document.getElementById('bgm-status-pill'),
+      sfxStatusPill: document.getElementById('sfx-status-pill'),
       btnLobbyHelp: document.getElementById('btn-lobby-help'),
       modalRules: document.getElementById('modal-rules'),
       btnCloseRules: document.getElementById('btn-close-rules'),
@@ -135,6 +140,16 @@
     var icon = audio.isMuted() ? '🔇' : '🔊';
     dom.muteIcon.textContent = icon;
     if (dom.lobbyMuteIcon) dom.lobbyMuteIcon.textContent = icon;
+    if (dom.bgmStatusPill) {
+      var bgmOn = !audio.isBgmMuted();
+      dom.bgmStatusPill.textContent = bgmOn ? 'ON' : 'OFF';
+      dom.bgmStatusPill.className = 'audio-pill ' + (bgmOn ? 'on' : 'off');
+    }
+    if (dom.sfxStatusPill) {
+      var sfxOn = !audio.isSfxMuted();
+      dom.sfxStatusPill.textContent = sfxOn ? 'ON' : 'OFF';
+      dom.sfxStatusPill.className = 'audio-pill ' + (sfxOn ? 'on' : 'off');
+    }
   }
 
   function initTelegramProfile() {
@@ -1608,6 +1623,7 @@
       await showRewardedAd(showToast);
       state.luckyRerollUsed = true;
       dom.btnLuckyReroll.disabled = false;
+      audio.playShield();
       showToast('🍀 Lucky Re-Roll activated!');
       executeTurn(true);
     });
@@ -1636,17 +1652,47 @@
       }
     });
 
-    dom.btnMute.addEventListener('click', function () {
-      audio.toggleMute();
-      updateMuteUI();
-    });
+    function toggleAudioPopover(e) {
+      e.stopPropagation();
+      audio.playClick();
+      if (dom.audioPopover) {
+        dom.audioPopover.classList.toggle('hidden');
+      }
+    }
+
+    dom.btnMute.addEventListener('click', toggleAudioPopover);
 
     if (dom.btnLobbyMute) {
-      dom.btnLobbyMute.addEventListener('click', function () {
-        audio.toggleMute();
+      dom.btnLobbyMute.addEventListener('click', toggleAudioPopover);
+    }
+
+    if (dom.btnToggleBgm) {
+      dom.btnToggleBgm.addEventListener('click', function (e) {
+        e.stopPropagation();
+        audio.toggleBgm();
         updateMuteUI();
       });
     }
+
+    if (dom.btnToggleSfx) {
+      dom.btnToggleSfx.addEventListener('click', function (e) {
+        e.stopPropagation();
+        audio.toggleSfx();
+        updateMuteUI();
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (
+        dom.audioPopover &&
+        !dom.audioPopover.classList.contains('hidden') &&
+        !dom.audioPopover.contains(e.target) &&
+        e.target !== dom.btnMute &&
+        e.target !== dom.btnLobbyMute
+      ) {
+        dom.audioPopover.classList.add('hidden');
+      }
+    });
 
     if (dom.btnLobbyHelp && dom.modalRules && dom.btnCloseRules) {
       dom.btnLobbyHelp.addEventListener('click', function () {

@@ -4,6 +4,7 @@
   'use strict';
 
   function showRewardedAd(onToast) {
+    var audio = global.JungleQuest && global.JungleQuest.audio ? global.JungleQuest.audio : null;
     var sdkFn = typeof global.show_12401858 === 'function' ? global.show_12401858 : null;
 
     if (!sdkFn) {
@@ -13,6 +14,10 @@
           resolve({ watched: true, fallback: true });
         }, 400);
       });
+    }
+
+    if (audio && typeof audio.pauseForAd === 'function') {
+      audio.pauseForAd();
     }
 
     try {
@@ -25,13 +30,16 @@
 
       return Promise.race([adPromise, timeoutPromise])
         .then(function () {
+          if (audio && typeof audio.resumeAfterAd === 'function') audio.resumeAfterAd();
           return { watched: true, fallback: false };
         })
         .catch(function () {
+          if (audio && typeof audio.resumeAfterAd === 'function') audio.resumeAfterAd();
           if (onToast) onToast('Ad skipped or blocked — Jungle bonus granted!');
           return { watched: true, fallback: true };
         });
     } catch (e) {
+      if (audio && typeof audio.resumeAfterAd === 'function') audio.resumeAfterAd();
       if (onToast) onToast('Ad unavailable — Jungle bonus granted!');
       return Promise.resolve({ watched: true, fallback: true });
     }

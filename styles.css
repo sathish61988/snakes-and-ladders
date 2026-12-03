@@ -1600,6 +1600,66 @@ body {
   justify-content: space-around;
 }
 
+/* Mini Audio Popover (Independent BGM & SFX) */
+.audio-popover {
+  position: fixed;
+  top: max(54px, calc(env(safe-area-inset-top) + 48px));
+  right: 12px;
+  z-index: 2100;
+  width: 210px;
+  padding: 10px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #92400e 0%, #451a03 100%);
+  border: 2px solid #fde047;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(254, 249, 195, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.audio-popover-title {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fef08a;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.audio-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(253, 224, 71, 0.45);
+  background: rgba(5, 46, 22, 0.72);
+  color: #fefce8;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.audio-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.audio-pill.on {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.audio-pill.off {
+  background: #ef4444;
+  color: #ffffff;
+}
+
 /* Toast Notification */
 .toast {
   position: fixed;
