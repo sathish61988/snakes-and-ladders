@@ -2319,17 +2319,53 @@
       scheduleHumanIdlePoke();
     });
 
+    function showLevelTransitionAd(onComplete) {
+      if (state.transitionAdBusy) return;
+      state.transitionAdBusy = true;
+      state.matchTimerRunning = false;
+
+      var finished = false;
+      var fallbackTimer = null;
+      function finishOnce() {
+        if (finished) return;
+        finished = true;
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        state.transitionAdBusy = false;
+        onComplete();
+      }
+
+      fallbackTimer = setTimeout(finishOnce, 5000);
+      if (typeof global.show_12401858 === 'function') {
+        try {
+          Promise.resolve(global.show_12401858())
+            .then(finishOnce)
+            .catch(finishOnce);
+          return;
+        } catch (_) {
+          finishOnce();
+          return;
+        }
+      }
+      finishOnce();
+    }
+
     dom.btnPlayAgain.addEventListener('click', function () {
       if (state.mode === 'online') {
         if (mp.isHost) {
-          mp.send({ type: 'rematch' });
-          startOnlineMatch(mp.lobbyPlayers);
+          showLevelTransitionAd(function () {
+            mp.send({ type: 'rematch' });
+            startOnlineMatch(mp.lobbyPlayers);
+          });
         } else {
           showToast('Waiting for host to start rematch...');
         }
         return;
       }
-      if (state.mode) startMatch(state.mode);
+      if (state.mode) {
+        showLevelTransitionAd(function () {
+          startMatch(state.mode);
+        });
+      }
     });
 
     dom.btnVictoryMenu.addEventListener('click', function () {
