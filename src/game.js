@@ -1980,6 +1980,13 @@
         localStorage.setItem('snakesLadders_tier_v1', String(state.tier));
       } catch (_) {}
     }
+    var localWon =
+      state.mode === 'online'
+        ? Boolean(winner && mp.myPeerId && winner.peerId === mp.myPeerId)
+        : Boolean(winner && !winner.isBot);
+    if (global.TapZonePrize) {
+      global.TapZonePrize.recordMatchEnd({ won: localWon });
+    }
     updateControlsUI();
     renderPlayersStrip();
     renderPawns();
@@ -2065,11 +2072,26 @@
 
   /* ---------------- Event Listeners ---------------- */
 
+  function launchWithPrizeModal(allow1v1, defaultFriendId, startFn) {
+    if (global.TapZonePrize) {
+      global.TapZonePrize.openModeModal({
+        allow1v1: allow1v1,
+        defaultFriendId: defaultFriendId || '',
+        onStart: startFn,
+      });
+    } else {
+      startFn('free');
+    }
+  }
+
   function bindEvents() {
     var modeButtons = dom.modalMenu.querySelectorAll('.mode-btn[data-mode]');
     modeButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        startMatch(btn.dataset.mode);
+        var mode = btn.dataset.mode;
+        launchWithPrizeModal(true, '', function () {
+          startMatch(mode);
+        });
       });
     });
 
@@ -2083,7 +2105,9 @@
     if (dom.btnPvpStart) {
       dom.btnPvpStart.addEventListener('click', function () {
         if (dom.passPlaySetupModal) dom.passPlaySetupModal.classList.add('hidden');
-        startMatch('pvp-' + state.pvpSetup.length, state.pvpSetup);
+        launchWithPrizeModal(state.pvpSetup.length === 2, '', function () {
+          startMatch('pvp-' + state.pvpSetup.length, state.pvpSetup);
+        });
       });
     }
 
@@ -2622,7 +2646,9 @@
     if (dom.btnStartOnline) {
       dom.btnStartOnline.addEventListener('click', function () {
         audio.playClick();
-        mp.startOnlineMatch();
+        launchWithPrizeModal(true, mp.roomCode || '', function () {
+          mp.startOnlineMatch();
+        });
       });
     }
 
