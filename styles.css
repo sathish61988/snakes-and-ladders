@@ -94,7 +94,7 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 520px;
+  max-width: min(98vw, 520px);
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -387,11 +387,10 @@ body {
 }
 
 .wood-frame {
-  width: min(100%, 460px, calc(100dvh - 284px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-  width: min(100cqw, 460px, calc(100cqh - 10px));
+  width: min(95vw, 490px, calc(100cqh - 6px));
   max-height: 100%;
   aspect-ratio: 1 / 1;
-  padding: 10px;
+  padding: 7px;
   border-radius: 20px;
   transform: rotateX(5.5deg);
   transform-style: preserve-3d;
@@ -509,6 +508,12 @@ body {
 
 .wood-frame.board-shake {
   animation: boardMicroShake 0.36s ease-in-out;
+}
+
+.wood-frame.bite-flash {
+  box-shadow:
+    0 0 28px rgba(239, 68, 68, 0.85),
+    inset 0 0 24px rgba(239, 68, 68, 0.55) !important;
 }
 
 @keyframes boardMicroShake {

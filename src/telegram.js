@@ -8,12 +8,16 @@
   }
 
   TelegramBridge.prototype.init = function () {
+    var cachedName = '';
+    try { cachedName = localStorage.getItem('tz_verified_name') || ''; } catch (_) {}
+
     if (!this.tg) {
+      var fallbackName = cachedName || 'Player';
       return {
         isTelegram: false,
-        name: 'Explorer',
+        name: fallbackName,
         avatarUrl: null,
-        initials: 'EX',
+        initials: fallbackName.slice(0, 2).toUpperCase(),
       };
     }
 
@@ -32,8 +36,14 @@
 
     var rawUser = this.tg.initDataUnsafe && this.tg.initDataUnsafe.user;
     if (rawUser) {
+      var firstName = rawUser.first_name ? String(rawUser.first_name).trim() : '';
       var fullName = [rawUser.first_name, rawUser.last_name].filter(Boolean).join(' ').trim();
-      var name = fullName || rawUser.username || 'Explorer';
+      var name = firstName || fullName || rawUser.username || cachedName || 'Player';
+      try {
+        if (firstName || fullName || rawUser.username) {
+          localStorage.setItem('tz_verified_name', name);
+        }
+      } catch (_) {}
       var initials =
         name
           .split(/\s+/)
@@ -41,7 +51,7 @@
           .map(function (p) {
             return p && p[0] ? p[0].toUpperCase() : '';
           })
-          .join('') || 'TG';
+          .join('') || 'PL';
 
       this.user = {
         isTelegram: true,
@@ -53,11 +63,12 @@
       return this.user;
     }
 
+    var tgFallback = cachedName || 'Player';
     return {
       isTelegram: true,
-      name: 'Explorer',
+      name: tgFallback,
       avatarUrl: null,
-      initials: 'TG',
+      initials: tgFallback.slice(0, 2).toUpperCase(),
     };
   };
 

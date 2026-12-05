@@ -729,20 +729,20 @@
 
     // Ambient drop shadow
     tracePts(5, 7);
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.28)';
-    ctx.lineWidth = 26;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.36)';
+    ctx.lineWidth = 30;
     ctx.stroke();
 
     // Outer dark stripe rim
     tracePts(0, 0);
     ctx.strokeStyle = snake.stripe;
-    ctx.lineWidth = 23;
+    ctx.lineWidth = 27;
     ctx.stroke();
 
     // Plump vibrant mid-body
     tracePts(0, 0);
     ctx.strokeStyle = snake.color;
-    ctx.lineWidth = 16;
+    ctx.lineWidth = 19;
     ctx.stroke();
 
     // Scale spots
@@ -1573,14 +1573,14 @@
     var snake = SNAKE_MAP[player.pos];
     if (snake) {
       state.snakesHit += 1;
-      // Dramatic snake bite + hiss + haptic + board micro-shake
+      // Dramatic snake bite + red warning flash + hiss + haptic + board micro-shake
       state.snakeAnim = { type: 'bite', snakeFrom: snake.from, startTime: performance.now() };
       audio.playSnakeHiss();
       triggerHaptic('snake_bite');
       if (dom.woodFrame) {
-        dom.woodFrame.classList.remove('board-shake');
+        dom.woodFrame.classList.remove('board-shake', 'bite-flash');
         void dom.woodFrame.offsetWidth;
-        dom.woodFrame.classList.add('board-shake');
+        dom.woodFrame.classList.add('board-shake', 'bite-flash');
       }
       setStatus('🐍 ' + snake.name + ' strikes at ' + player.name + '!');
       await sleep(380);
@@ -1621,14 +1621,37 @@
         }
 
         var slidePawnEl = document.getElementById('pawn-' + player.id);
-        if (slidePawnEl) slidePawnEl.classList.add('is-swallowed');
+        var snakeIdx = SNAKES.indexOf(snake);
+        var slideCurve = getSnakeCurve(snake, snakeIdx >= 0 ? snakeIdx : 0);
         state.snakeAnim = { type: 'swallow', snakeFrom: snake.from, startTime: performance.now(), duration: 850 };
-        await sleep(880);
+
+        // Smoothly slide the pawn down the snake's curved body from head to tail
+        await new Promise(function (resolve) {
+          var startTs = performance.now();
+          var dur = 850;
+          function slideFrame(ts) {
+            var p = Math.min(1, (ts - startTs) / dur);
+            var pt = evalCubic(slideCurve.head, slideCurve.c1, slideCurve.c2, slideCurve.tail, p);
+            if (slidePawnEl) {
+              slidePawnEl.style.left = (pt.x / 10) + '%';
+              slidePawnEl.style.top = (pt.y / 10) + '%';
+              slidePawnEl.style.transform = 'translate(-50%, -82%) scale(' + (1 - 0.15 * Math.sin(p * Math.PI)).toFixed(3) + ')';
+            }
+            if (p < 1) {
+              requestAnimationFrame(slideFrame);
+            } else {
+              if (slidePawnEl) slidePawnEl.style.transform = '';
+              resolve();
+            }
+          }
+          requestAnimationFrame(slideFrame);
+        });
+
         state.snakeAnim = null;
+        if (dom.woodFrame) dom.woodFrame.classList.remove('bite-flash');
 
         player.pos = snake.to;
         if (slidePawnEl) {
-          slidePawnEl.classList.remove('is-swallowed');
           slidePawnEl.classList.add('is-dizzy');
         }
         renderPawns();
