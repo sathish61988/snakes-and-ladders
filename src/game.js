@@ -708,7 +708,7 @@
     for (var i = 0; i <= steps; i++) {
       var t = i / steps;
       var basePt = evalCubic(curve.head, curve.c1, curve.c2, curve.tail, t);
-      var ripple = Math.sin(now * 0.0032 + t * 7.5 + idx * 1.3) * 4.5 * Math.sin(t * Math.PI);
+      var ripple = Math.sin(now * 0.0042 + t * 8.2 + idx * 1.3) * 10.5 * Math.sin(t * Math.PI);
       pts.push({
         x: basePt.x + curve.px * ripple,
         y: basePt.y + curve.py * ripple,
@@ -807,7 +807,7 @@
     }
 
     // Animated red forked-tongue flick
-    var tongueFreq = isDanger ? 0.008 : 0.0022;
+    var tongueFreq = isDanger ? 0.009 : 0.0055;
     var tongueWave = Math.sin(now * tongueFreq + idx * 1.9);
     if (tongueWave > 0.25 || (anim && anim.type === 'bite')) {
       var ext = anim && anim.type === 'bite' ? 1 : (tongueWave - 0.25) / 0.75;
