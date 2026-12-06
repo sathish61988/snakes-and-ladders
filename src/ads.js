@@ -5,9 +5,9 @@
 
   function showRewardedAd(onToast) {
     var audio = global.JungleQuest && global.JungleQuest.audio ? global.JungleQuest.audio : null;
-    var sdkFn = typeof global.show_12401858 === 'function' ? global.show_12401858 : null;
+    const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
 
-    if (!sdkFn) {
+    if (!adController) {
       if (onToast) onToast('Ad unavailable — Jungle bonus granted!');
       return new Promise(function (resolve) {
         setTimeout(function () {
@@ -21,7 +21,7 @@
     }
 
     try {
-      var adPromise = Promise.resolve(sdkFn());
+      var adPromise = adController.show();
       var timeoutPromise = new Promise(function (_, reject) {
         setTimeout(function () {
           reject(new Error('ad_timeout'));

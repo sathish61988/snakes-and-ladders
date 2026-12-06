@@ -2394,9 +2394,10 @@
       }
 
       fallbackTimer = setTimeout(finishOnce, 5000);
-      if (typeof global.show_12401858 === 'function') {
+      const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
+      if (adController) {
         try {
-          Promise.resolve(global.show_12401858())
+          adController.show()
             .then(finishOnce)
             .catch(finishOnce);
           return;
