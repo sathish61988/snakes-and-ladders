@@ -2212,30 +2212,42 @@
       handleDiceRollRequest(e);
     });
 
-    dom.btnLuckyReroll.addEventListener('click', async function () {
+    dom.btnLuckyReroll.addEventListener('click', function () {
       if (state.isAnimating || state.gameOver || state.luckyRerollUsed) return;
       audio.playClick();
       dom.btnLuckyReroll.disabled = true;
-      await showRewardedAd(showToast);
-      state.luckyRerollUsed = true;
-      dom.btnLuckyReroll.disabled = false;
-      audio.playShield();
-      showToast('🍀 Lucky Re-Roll activated!');
-      executeTurn(true);
+      showRewardedAd(
+        function () {
+          state.luckyRerollUsed = true;
+          dom.btnLuckyReroll.disabled = false;
+          audio.playShield();
+          showToast('🍀 Lucky Re-Roll activated!');
+          executeTurn(true);
+        },
+        function () {
+          dom.btnLuckyReroll.disabled = false;
+        }
+      );
     });
 
-    dom.btnUseShield.addEventListener('click', async function () {
+    dom.btnUseShield.addEventListener('click', function () {
       audio.playClick();
       dom.btnUseShield.disabled = true;
-      await showRewardedAd(showToast);
-      state.shieldUsedThisMatch = true;
-      dom.btnUseShield.disabled = false;
-      dom.modalShield.classList.add('hidden');
-      if (state.pendingShieldResolve) {
-        var resolve = state.pendingShieldResolve;
-        state.pendingShieldResolve = null;
-        resolve(true);
-      }
+      showRewardedAd(
+        function () {
+          state.shieldUsedThisMatch = true;
+          dom.btnUseShield.disabled = false;
+          dom.modalShield.classList.add('hidden');
+          if (state.pendingShieldResolve) {
+            var resolve = state.pendingShieldResolve;
+            state.pendingShieldResolve = null;
+            resolve(true);
+          }
+        },
+        function () {
+          dom.btnUseShield.disabled = false;
+        }
+      );
     });
 
     dom.btnDeclineShield.addEventListener('click', function () {
@@ -2393,19 +2405,23 @@
         onComplete();
       }
 
+      var initData = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData;
+      if (!initData || typeof initData !== 'string' || !initData.trim() || !window.Adsgram || typeof window.Adsgram.init !== 'function') {
+        finishOnce();
+        return;
+      }
+
       fallbackTimer = setTimeout(finishOnce, 5000);
-      const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
-      if (adController) {
-        try {
+      try {
+        var blockId = jq.getAdsgramBlockId ? jq.getAdsgramBlockId() : '63871';
+        var adController = window.Adsgram.init({ blockId: blockId });
+        if (adController && typeof adController.show === 'function') {
           adController.show()
             .then(finishOnce)
             .catch(finishOnce);
           return;
-        } catch (_) {
-          finishOnce();
-          return;
         }
-      }
+      } catch (_) {}
       finishOnce();
     }
 
