@@ -941,21 +941,22 @@
     if (!ctx) return;
 
     function frame(now) {
-      ctx.clearRect(0, 0, 1000, 1000);
-
-      var activePlayer = state.players[state.currentPlayerIndex];
-      var activeHumanPos =
-        activePlayer && !activePlayer.isBot && !state.gameOver ? activePlayer.pos : null;
-
-      LADDERS.forEach(function (l, i) {
-        drawCanvasLadder(ctx, l, i, now);
-      });
-      SNAKES.forEach(function (s, i) {
-        drawCanvasSnake(ctx, s, i, now, activeHumanPos);
-      });
-      updateAndDrawSparkles(ctx);
-
       state.boardRaf = requestAnimationFrame(frame);
+      try {
+        ctx.clearRect(0, 0, 1000, 1000);
+
+        var activePlayer = state.players && state.players[state.currentPlayerIndex];
+        var activeHumanPos =
+          activePlayer && !activePlayer.isBot && !state.gameOver ? activePlayer.pos : null;
+
+        LADDERS.forEach(function (l, i) {
+          drawCanvasLadder(ctx, l, i, now);
+        });
+        SNAKES.forEach(function (s, i) {
+          drawCanvasSnake(ctx, s, i, now, activeHumanPos);
+        });
+        updateAndDrawSparkles(ctx);
+      } catch (_) {}
     }
 
     if (state.boardRaf) cancelAnimationFrame(state.boardRaf);
